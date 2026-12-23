@@ -1,0 +1,398 @@
+{
+ "build": [
+  {
+   "action": "tailflip",
+   "frames": 15,
+   "fcurves": 152,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.21,
+    0.136
+   ],
+   "hips_scale_range": [
+    0.91,
+    1.1
+   ]
+  },
+  {
+   "action": "climb",
+   "frames": 11,
+   "fcurves": 152,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.367,
+    -0.253
+   ],
+   "hips_scale_range": [
+    0.98,
+    1.05
+   ]
+  },
+  {
+   "action": "dive",
+   "frames": 10,
+   "fcurves": 152,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.292,
+    -0.292
+   ],
+   "hips_scale_range": [
+    0.98,
+    1.05
+   ]
+  },
+  {
+   "action": "slam",
+   "frames": 16,
+   "fcurves": 152,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.292,
+    0.0
+   ],
+   "hips_scale_range": [
+    0.88,
+    1.09
+   ]
+  },
+  {
+   "action": "brace",
+   "frames": 10,
+   "fcurves": 152,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.103,
+    0.147
+   ],
+   "hips_scale_range": [
+    0.96,
+    1.1
+   ]
+  },
+  {
+   "action": "dash",
+   "frames": 13,
+   "fcurves": 152,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.101,
+    -0.093
+   ],
+   "hips_scale_range": [
+    0.96,
+    1.1
+   ]
+  },
+  {
+   "action": "cast",
+   "frames": 13,
+   "fcurves": 149,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    0.0,
+    0.0
+   ],
+   "hips_scale_range": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "action": "cast_air",
+   "frames": 13,
+   "fcurves": 149,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.253,
+    -0.253
+   ],
+   "hips_scale_range": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "action": "hit",
+   "frames": 10,
+   "fcurves": 149,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    0.0,
+    0.023
+   ],
+   "hips_scale_range": [
+    1.0,
+    1.0
+   ]
+  }
+ ],
+ "tailflip": {
+  "frames": 15,
+  "min_paw_z": 0.02,
+  "max_paw_z_grounded": 0.451,
+  "hips_dz": [
+   -0.14,
+   0.26
+  ],
+  "first_last_maxdiff": 0.0,
+  "wing": {
+   "tip_y": [
+    -3.327,
+    3.264
+   ],
+   "tip_z": [
+    0.874,
+    2.797
+   ],
+   "tip_minus_root_z": [
+    -1.086,
+    0.773
+   ],
+   "forewing_in_front_of_head_frames": 2,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "climb": {
+  "frames": 11,
+  "min_paw_z": 0.197,
+  "max_paw_z_grounded": 0.927,
+  "hips_dz": [
+   0.26,
+   0.377
+  ],
+  "first_last_maxdiff": 0.99438,
+  "wing": {
+   "tip_y": [
+    -1.041,
+    2.504
+   ],
+   "tip_z": [
+    1.773,
+    4.53
+   ],
+   "tip_minus_root_z": [
+    0.2,
+    2.901
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 2,
+   "max_inside_depth": 0.143,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "dive": {
+  "frames": 10,
+  "min_paw_z": 0.243,
+  "max_paw_z_grounded": 0.243,
+  "hips_dz": [
+   0.3,
+   0.3
+  ],
+  "first_last_maxdiff": 0.0,
+  "wing": {
+   "tip_y": [
+    2.432,
+    2.57
+   ],
+   "tip_z": [
+    3.659,
+    3.874
+   ],
+   "tip_minus_root_z": [
+    2.071,
+    2.285
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "slam": {
+  "frames": 16,
+  "min_paw_z": 0.044,
+  "max_paw_z_grounded": 0.866,
+  "hips_dz": [
+   0.0,
+   0.3
+  ],
+  "first_last_maxdiff": 0.99438,
+  "wing": {
+   "tip_y": [
+    -1.139,
+    2.426
+   ],
+   "tip_z": [
+    -0.195,
+    4.186
+   ],
+   "tip_minus_root_z": [
+    -1.591,
+    2.7
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 18,
+   "max_inside_depth": 0.171,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "brace": {
+  "frames": 10,
+  "min_paw_z": 0.02,
+  "max_paw_z_grounded": 0.708,
+  "hips_dz": [
+   -0.16,
+   0.105
+  ],
+  "first_last_maxdiff": 0.65596,
+  "wing": {
+   "tip_y": [
+    2.993,
+    3.793
+   ],
+   "tip_z": [
+    1.109,
+    1.486
+   ],
+   "tip_minus_root_z": [
+    -0.767,
+    -0.116
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "dash": {
+  "frames": 13,
+  "min_paw_z": 0.7,
+  "max_paw_z_grounded": 0.716,
+  "hips_dz": [
+   0.096,
+   0.104
+  ],
+  "first_last_maxdiff": 0.0,
+  "wing": {
+   "tip_y": [
+    3.784,
+    3.799
+   ],
+   "tip_z": [
+    1.169,
+    1.334
+   ],
+   "tip_minus_root_z": [
+    -0.483,
+    -0.328
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "cast": {
+  "frames": 13,
+  "min_paw_z": 0.029,
+  "max_paw_z_grounded": 0.053,
+  "hips_dz": [
+   0.0,
+   0.0
+  ],
+  "first_last_maxdiff": 0.0,
+  "wing": {
+   "tip_y": [
+    -1.875,
+    3.19
+   ],
+   "tip_z": [
+    -0.193,
+    1.267
+   ],
+   "tip_minus_root_z": [
+    -1.582,
+    -0.244
+   ],
+   "forewing_in_front_of_head_frames": 2,
+   "plate_verts_inside_body_gt5cm": 4,
+   "max_inside_depth": 0.166,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "cast_air": {
+  "frames": 13,
+  "min_paw_z": 0.856,
+  "max_paw_z_grounded": 0.856,
+  "hips_dz": [
+   0.26,
+   0.26
+  ],
+  "first_last_maxdiff": 0.0,
+  "wing": {
+   "tip_y": [
+    -1.673,
+    -1.003
+   ],
+   "tip_z": [
+    2.271,
+    4.142
+   ],
+   "tip_minus_root_z": [
+    0.593,
+    2.602
+   ],
+   "forewing_in_front_of_head_frames": 4,
+   "plate_verts_inside_body_gt5cm": 4,
+   "max_inside_depth": 0.173,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "hit": {
+  "frames": 10,
+  "min_paw_z": 0.052,
+  "max_paw_z_grounded": 0.053,
+  "hips_dz": [
+   -0.04,
+   0.0
+  ],
+  "first_last_maxdiff": 0.0,
+  "wing": {
+   "tip_y": [
+    3.19,
+    3.372
+   ],
+   "tip_z": [
+    1.025,
+    1.045
+   ],
+   "tip_minus_root_z": [
+    -0.84,
+    -0.823
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "takeoff_end_vs_fly_f1": 0.0,
+ "land_end_vs_idle_f1": 0.0,
+ "tailflip_f1_vs_idle_f1": 0.0,
+ "tailflip_f15_vs_idle_f1": 0.0,
+ "climb_f1_vs_fly_f1": 0.0,
+ "climb_f11_vs_dive_f1": 0.0,
+ "slam_f1_vs_dive_f1": 0.0,
+ "slam_f16_vs_fly_f1": 0.0,
+ "brace_f1_vs_idle_f1": 0.0,
+ "brace_f10_vs_dash_f1": 0.0,
+ "cast_f1_vs_idle_f1": 0.0,
+ "cast_f13_vs_idle_f1": 0.0,
+ "cast_air_f1_vs_fly_f1": 0.0,
+ "cast_air_f13_vs_fly_f1": 0.0,
+ "hit_f1_vs_idle_f1": 0.0,
+ "hit_f10_vs_idle_f1": 0.0
+}

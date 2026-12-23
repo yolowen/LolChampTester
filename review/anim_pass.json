@@ -1,0 +1,110 @@
+{
+ "idle": {
+  "frames": 120,
+  "min_paw_z": 0.011,
+  "max_paw_z_grounded": 0.02,
+  "hips_dz": [
+   0.0,
+   0.0
+  ],
+  "first_last_maxdiff": 0.0
+ },
+ "walk": {
+  "frames": 30,
+  "min_paw_z": 0.004,
+  "max_paw_z_grounded": 0.049,
+  "hips_dz": [
+   -0.02,
+   0.015
+  ],
+  "first_last_maxdiff": 0.0
+ },
+ "fly": {
+  "frames": 24,
+  "min_paw_z": 0.867,
+  "max_paw_z_grounded": 0.946,
+  "hips_dz": [
+   0.26,
+   0.34
+  ],
+  "first_last_maxdiff": 0.0,
+  "wing": {
+   "tip_y": [
+    -1.163,
+    -1.097
+   ],
+   "tip_z": [
+    0.819,
+    4.144
+   ],
+   "tip_minus_root_z": [
+    -0.748,
+    2.656
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.03
+  }
+ },
+ "takeoff": {
+  "frames": 36,
+  "min_paw_z": 0.02,
+  "max_paw_z_grounded": 0.89,
+  "hips_dz": [
+   -0.12,
+   0.3
+  ],
+  "first_last_maxdiff": 0.84451,
+  "wing": {
+   "tip_y": [
+    -1.209,
+    2.993
+   ],
+   "tip_z": [
+    0.805,
+    4.144
+   ],
+   "tip_minus_root_z": [
+    -0.767,
+    2.656
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "land": {
+  "frames": 30,
+  "min_paw_z": 0.02,
+  "max_paw_z_grounded": 0.874,
+  "hips_dz": [
+   -0.08,
+   0.268
+  ],
+  "first_last_maxdiff": 0.84451,
+  "wing": {
+   "tip_y": [
+    -1.102,
+    2.993
+   ],
+   "tip_z": [
+    1.109,
+    4.511
+   ],
+   "tip_minus_root_z": [
+    -0.767,
+    3.106
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "takeoff_end_vs_fly_f1": 0.0,
+ "land_end_vs_idle_f1": 0.0,
+ "render_s": 28.0,
+ "sheet": "C:\\Champ Tester\\review\\anim_pass.png"
+}

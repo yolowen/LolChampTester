@@ -1,0 +1,75 @@
+{
+ "build": [
+  {
+   "action": "walk",
+   "frames": 31,
+   "fcurves": 152,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.39,
+    0.203
+   ],
+   "hips_scale_range": [
+    0.943,
+    1.08
+   ]
+  },
+  {
+   "action": "idle",
+   "frames": 120,
+   "fcurves": 149,
+   "slot": "OBKitChampionRig",
+   "hips_z_range": [
+    -0.006,
+    0.006
+   ],
+   "hips_scale_range": [
+    1.0,
+    1.0
+   ]
+  }
+ ],
+ "walk": {
+  "frames": 31,
+  "min_paw_z": 0.018,
+  "max_paw_z_grounded": 0.428,
+  "hips_dz": [
+   -0.208,
+   0.4
+  ],
+  "first_last_maxdiff": 0.0,
+  "slide_max_m_per_frame": 0.0256,
+  "contact_frames": 11,
+  "nominal_m_s": 5.75,
+  "wing": {
+   "tip_y": [
+    1.524,
+    3.016
+   ],
+   "tip_z": [
+    0.629,
+    3.761
+   ],
+   "tip_minus_root_z": [
+    -1.414,
+    1.764
+   ],
+   "forewing_in_front_of_head_frames": 0,
+   "plate_verts_inside_body_gt5cm": 0,
+   "max_inside_depth": 0.0,
+   "max_toe_below_belly": 0.0
+  }
+ },
+ "idle": {
+  "frames": 120,
+  "min_paw_z": -0.003,
+  "max_paw_z_grounded": 0.02,
+  "hips_dz": [
+   -0.006,
+   0.006
+  ],
+  "first_last_maxdiff": 0.0
+ },
+ "takeoff_end_vs_fly_f1": 0.0,
+ "land_end_vs_idle_f1": 0.0
+}

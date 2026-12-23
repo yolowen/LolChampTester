@@ -1,0 +1,516 @@
+{
+ "clips": [
+  "attack1",
+  "attack2",
+  "attack3",
+  "attack_air1",
+  "attack_air2"
+ ],
+ "attack1": {
+  "frames": 45,
+  "hit_frame": 10,
+  "first_last_maxdiff": 0.0,
+  "planted_paws": [
+   "FR",
+   "HL",
+   "HR"
+  ],
+  "min_planted_paw_z": 0.0205,
+  "planted_contact_slide_max_m": 0.0,
+  "hips_range_vs_f1": {
+   "x": [
+    -0.012,
+    0.06
+   ],
+   "y": [
+    -0.36,
+    0.07
+   ],
+   "z": [
+    -0.068,
+    0.031
+   ]
+  },
+  "hips_f1_vs_rest": [
+   0.0,
+   -0.07,
+   -0.1
+  ],
+  "hit_reach_forward_m": {
+   "FL": 0.932
+  },
+  "hit_toe_xyz": {
+   "FL": [
+    -0.35,
+    -1.752,
+    0.329
+   ]
+  },
+  "f1_toe_xyz": {
+   "FL": [
+    -0.597,
+    -0.82,
+    0.02
+   ]
+  },
+  "strike_toe_z_max": {
+   "FL": 0.801
+  },
+  "wing_plate_verts_inside_body": {
+   "forewing": 0,
+   "hindwing": 0,
+   "max_depth": 0.0
+  },
+  "head_tilt_up_max_deg": -3.0,
+  "head_tilt_range_deg": [
+   -10.0,
+   -3.0
+  ],
+  "head_yaw_range_deg": [
+   -0.0,
+   0.0
+  ],
+  "settle_motion_mm_per_frame": {
+   "from_frame": 28,
+   "mean": 23.1,
+   "min": 11.9,
+   "max": 43.7
+  },
+  "min_knee_joint_z": {
+   "FL": 0.141,
+   "FR": 0.289,
+   "HL": 0.221,
+   "HR": 0.233
+  },
+  "mesh_min_z": -0.0252,
+  "mesh_min_z_who": [
+   -0.0252,
+   "GAME_Kit:leg_HL_paw",
+   45
+  ],
+  "max_bone_step_deg": [
+   50.8,
+   "leg_FL",
+   8
+  ],
+  "inside_by_frame": {},
+  "check_s": 7.8
+ },
+ "attack2": {
+  "frames": 45,
+  "hit_frame": 10,
+  "first_last_maxdiff": 0.0,
+  "planted_paws": [
+   "FL",
+   "HL",
+   "HR"
+  ],
+  "min_planted_paw_z": 0.0205,
+  "planted_contact_slide_max_m": 0.0,
+  "hips_range_vs_f1": {
+   "x": [
+    -0.06,
+    0.012
+   ],
+   "y": [
+    -0.35,
+    0.06
+   ],
+   "z": [
+    -0.039,
+    0.037
+   ]
+  },
+  "hips_f1_vs_rest": [
+   0.0,
+   -0.07,
+   -0.1
+  ],
+  "hit_reach_forward_m": {
+   "FR": 0.865
+  },
+  "hit_toe_xyz": {
+   "FR": [
+    0.341,
+    -1.685,
+    0.521
+   ]
+  },
+  "f1_toe_xyz": {
+   "FR": [
+    0.597,
+    -0.82,
+    0.02
+   ]
+  },
+  "strike_toe_z_max": {
+   "FR": 0.901
+  },
+  "wing_plate_verts_inside_body": {
+   "forewing": 0,
+   "hindwing": 0,
+   "max_depth": 0.0
+  },
+  "head_tilt_up_max_deg": -3.0,
+  "head_tilt_range_deg": [
+   -8.0,
+   -3.0
+  ],
+  "head_yaw_range_deg": [
+   -0.0,
+   0.0
+  ],
+  "settle_motion_mm_per_frame": {
+   "from_frame": 28,
+   "mean": 28.2,
+   "min": 8.2,
+   "max": 60.2
+  },
+  "min_knee_joint_z": {
+   "FL": 0.275,
+   "FR": 0.156,
+   "HL": 0.253,
+   "HR": 0.268
+  },
+  "mesh_min_z": -0.0252,
+  "mesh_min_z_who": [
+   -0.0252,
+   "GAME_Kit:leg_HL_paw",
+   45
+  ],
+  "max_bone_step_deg": [
+   39.4,
+   "leg_FR_knee",
+   8
+  ],
+  "inside_by_frame": {},
+  "check_s": 7.6
+ },
+ "attack3": {
+  "frames": 45,
+  "hit_frame": 10,
+  "first_last_maxdiff": 0.0,
+  "planted_paws": [
+   "HL",
+   "HR"
+  ],
+  "min_planted_paw_z": 0.0205,
+  "planted_contact_slide_max_m": 0.0,
+  "hips_range_vs_f1": {
+   "x": [
+    0.0,
+    0.0
+   ],
+   "y": [
+    -0.45,
+    0.13
+   ],
+   "z": [
+    -0.128,
+    0.022
+   ]
+  },
+  "hips_f1_vs_rest": [
+   0.0,
+   -0.07,
+   -0.1
+  ],
+  "hit_reach_forward_m": {
+   "FL": 0.66,
+   "FR": 0.66
+  },
+  "hit_toe_xyz": {
+   "FL": [
+    -0.517,
+    -1.48,
+    0.02
+   ],
+   "FR": [
+    0.517,
+    -1.48,
+    0.02
+   ]
+  },
+  "f1_toe_xyz": {
+   "FL": [
+    -0.597,
+    -0.82,
+    0.02
+   ],
+   "FR": [
+    0.597,
+    -0.82,
+    0.02
+   ]
+  },
+  "strike_toe_z_max": {
+   "FL": 1.071,
+   "FR": 1.071
+  },
+  "wing_plate_verts_inside_body": {
+   "forewing": 0,
+   "hindwing": 0,
+   "max_depth": 0.0
+  },
+  "head_tilt_up_max_deg": -3.0,
+  "head_tilt_range_deg": [
+   -13.0,
+   -3.0
+  ],
+  "head_yaw_range_deg": [
+   -0.0,
+   0.0
+  ],
+  "settle_motion_mm_per_frame": {
+   "from_frame": 28,
+   "mean": 27.7,
+   "min": 13.9,
+   "max": 56.0
+  },
+  "min_knee_joint_z": {
+   "FL": 0.085,
+   "FR": 0.087,
+   "HL": 0.205,
+   "HR": 0.204
+  },
+  "mesh_min_z": -0.0264,
+  "mesh_min_z_who": [
+   -0.0264,
+   "GAME_Kit:leg_FR_knee",
+   15
+  ],
+  "max_bone_step_deg": [
+   53.1,
+   "leg_FL_paw",
+   10
+  ],
+  "inside_by_frame": {},
+  "check_s": 7.6
+ },
+ "attack_air1": {
+  "frames": 29,
+  "hit_frame": 7,
+  "first_last_maxdiff": 0.0,
+  "hips_range_vs_f1": {
+   "x": [
+    0.0,
+    0.0
+   ],
+   "y": [
+    -0.23,
+    0.05
+   ],
+   "z": [
+    -0.052,
+    0.078
+   ]
+  },
+  "hips_f1_vs_rest": [
+   0.0,
+   0.0,
+   0.26
+  ],
+  "hit_reach_forward_m": {
+   "FL": 0.492
+  },
+  "hit_toe_xyz": {
+   "FL": [
+    -0.101,
+    -1.526,
+    0.465
+   ]
+  },
+  "f1_toe_xyz": {
+   "FL": [
+    -0.455,
+    -1.034,
+    0.837
+   ]
+  },
+  "strike_toe_z_max": {
+   "FL": 1.239
+  },
+  "wing_plate_verts_inside_body": {
+   "forewing": 0,
+   "hindwing": 0,
+   "max_depth": 0.0
+  },
+  "head_tilt_up_max_deg": -5.0,
+  "head_tilt_range_deg": [
+   -12.0,
+   -5.0
+  ],
+  "head_yaw_range_deg": [
+   -0.0,
+   0.0
+  ],
+  "settle_motion_mm_per_frame": {
+   "from_frame": 20,
+   "mean": 46.9,
+   "min": 16.4,
+   "max": 97.7
+  },
+  "min_knee_joint_z": {
+   "FL": 0.457,
+   "FR": 0.689,
+   "HL": 0.69,
+   "HR": 0.713
+  },
+  "mesh_min_z": 0.0664,
+  "mesh_min_z_who": [
+   0.0664,
+   "GAME_Kit:leg_FL_paw",
+   10
+  ],
+  "max_bone_step_deg": [
+   46.9,
+   "leg_FL_knee",
+   7
+  ],
+  "inside_by_frame": {},
+  "check_s": 4.9
+ },
+ "attack_air2": {
+  "frames": 29,
+  "hit_frame": 7,
+  "first_last_maxdiff": 0.0,
+  "hips_range_vs_f1": {
+   "x": [
+    -0.08,
+    0.03
+   ],
+   "y": [
+    -0.19,
+    0.04
+   ],
+   "z": [
+    -0.022,
+    0.09
+   ]
+  },
+  "hips_f1_vs_rest": [
+   0.0,
+   0.0,
+   0.26
+  ],
+  "hit_reach_forward_m": {
+   "FR": 0.448
+  },
+  "hit_toe_xyz": {
+   "FR": [
+    -0.154,
+    -1.482,
+    0.527
+   ]
+  },
+  "f1_toe_xyz": {
+   "FR": [
+    0.455,
+    -1.034,
+    0.837
+   ]
+  },
+  "strike_toe_z_max": {
+   "FR": 1.314
+  },
+  "wing_plate_verts_inside_body": {
+   "forewing": 0,
+   "hindwing": 0,
+   "max_depth": 0.0
+  },
+  "head_tilt_up_max_deg": -5.0,
+  "head_tilt_range_deg": [
+   -11.0,
+   -5.0
+  ],
+  "head_yaw_range_deg": [
+   -0.0,
+   0.0
+  ],
+  "settle_motion_mm_per_frame": {
+   "from_frame": 20,
+   "mean": 45.2,
+   "min": 15.6,
+   "max": 85.3
+  },
+  "min_knee_joint_z": {
+   "FL": 0.906,
+   "FR": 0.633,
+   "HL": 0.713,
+   "HR": 0.66
+  },
+  "mesh_min_z": 0.2294,
+  "mesh_min_z_who": [
+   0.2294,
+   "GAME_Kit:leg_FR_paw",
+   10
+  ],
+  "max_bone_step_deg": [
+   30.0,
+   "leg_FR_knee",
+   7
+  ],
+  "inside_by_frame": {},
+  "check_s": 4.9
+ },
+ "ground_f1_maxdiff": 0.0,
+ "air_f1_maxdiff": 0.0,
+ "baseline_idle_f1_wing_inside": {
+  "forewing": 0,
+  "hindwing": 0,
+  "max_depth": 0.0
+ },
+ "rest_mesh_min_z": -0.0257,
+ "idle_f1": {
+  "hips": [
+   0.0,
+   0.8,
+   0.9
+  ],
+  "head": [
+   0.003,
+   -1.26,
+   1.88
+  ]
+ },
+ "fly_f1": {
+  "hips": [
+   0.0,
+   0.8,
+   1.16
+  ],
+  "head": [
+   0.0,
+   -1.079,
+   2.398
+  ]
+ },
+ "attack1_f1_pose": {
+  "hips": [
+   0.0,
+   0.73,
+   0.8
+  ],
+  "head": [
+   0.0,
+   -1.486,
+   1.546
+  ]
+ },
+ "attack_air1_f1_pose": {
+  "hips": [
+   0.0,
+   0.8,
+   1.16
+  ],
+  "head": [
+   0.0,
+   -0.955,
+   2.516
+  ]
+ },
+ "render_s": 37.7,
+ "renders": 80,
+ "sheet_moba": "C:\\Champ Tester\\review\\anim5_moba.png",
+ "sheet_side": "C:\\Champ Tester\\review\\anim5_pass.png"
+}

@@ -1,0 +1,85 @@
+{
+ "bytes": 2749364,
+ "tris": 11606,
+ "source_tris": 11606,
+ "joints": 32,
+ "clips": {
+  "idle": 3.9667,
+  "idle2": 2.4667,
+  "walk": 1.3333,
+  "fly": 1.6,
+  "fly_move": 1.2,
+  "takeoff": 1.1667,
+  "land": 0.9667,
+  "halt": 0.7333,
+  "recall": 7.9667,
+  "spawn": 1.3,
+  "tailflip": 0.4667,
+  "climb": 0.3333,
+  "dive": 0.3,
+  "slam": 0.5,
+  "brace": 0.3,
+  "dash": 0.4,
+  "dash_end": 0.5333,
+  "pounce": 0.2333,
+  "pounce_air": 0.2333,
+  "mantle": 0.8,
+  "mantle_air": 0.7,
+  "fan": 0.6667,
+  "fan_air": 0.6667,
+  "updraft": 1.3,
+  "updraft_air": 1.0333,
+  "cast": 0.4,
+  "cast_air": 0.4,
+  "hit": 0.3,
+  "attack": 0.6667,
+  "attack1": 1.4667,
+  "attack2": 1.4667,
+  "attack3": 1.4667,
+  "attack_air1": 0.9333,
+  "attack_air2": 0.9333,
+  "stance": 2,
+  "pose_wings_spread": 0.0333,
+  "pose_wings_folded": 0.0333,
+  "test_wing_fold": 0.6
+ },
+ "missing": [],
+ "length_mismatch": {},
+ "materials": [
+  {
+   "name": "M_Game_Cards",
+   "alphaMode": "BLEND",
+   "alphaCutoff": null,
+   "doubleSided": true
+  },
+  {
+   "name": "M_Game_Body",
+   "alphaMode": null,
+   "alphaCutoff": null,
+   "doubleSided": true
+  },
+  {
+   "name": "M_Game_Wing",
+   "alphaMode": null,
+   "alphaCutoff": null,
+   "doubleSided": true
+  }
+ ],
+ "images": [
+  [
+   "T_Kit_Game_Cards",
+   "image/webp",
+   252444
+  ],
+  [
+   "T_Kit_Game_Albedo",
+   "image/webp",
+   458400
+  ],
+  [
+   "T_Kit_WingTexB",
+   "image/webp",
+   37508
+  ]
+ ]
+}

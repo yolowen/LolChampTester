@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Champion Lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 6C10 2 3 4 2 9c-1 8 6 13 14 19 8-6 15-11 14-19-1-5-8-7-14-3z' fill='%237de8b8'/></svg>">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<main id="view"><canvas id="game"></canvas><div id="hud"></div>
+  <div id="panel">
+    <label>Champion <select id="champion"></select></label>
+    <label><input type="checkbox" id="nocd"> No cooldowns</label>
+    <label><input type="checkbox" id="lane"> Minions and towers</label>
+    <label><input type="checkbox" id="glow"> Glow and light</label>
+    <label>Sound <input type="range" id="sound" min="0" max="1" step="0.05" value="0.7"></label>
+    <span id="fps"></span>
+    <details><summary>Controls</summary><dl>
+      <dt>Right-click</dt><dd>Move, or attack an enemy or a tower. Hold to keep moving.</dd><dt>Left-click</dt><dd>Swing toward the cursor</dd><dt>Q W E R</dt><dd>Abilities, toward the cursor</dd><dt>A, then left-click</dt><dd>Attack-move</dd><dt>S</dt><dd>Stop</dd><dt>B</dt><dd>Recall</dd><dt>Y</dt><dd>Lock or free the camera</dd><dt>Space</dt><dd>Hold to centre</dd><dt>Wheel</dt><dd>Zoom</dd>
+    </dl></details>
+  </div>
+  <div id="loading">Loading…</div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
