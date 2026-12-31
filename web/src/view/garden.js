@@ -73,8 +73,7 @@ function shrine(tint) {
 const NOISE = `float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);} vec2 h2(vec2 p){return vec2(h1(p),h1(p+71.7));}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<OCT;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}return s;}`;
-const GROUND = `precision highp float; varying vec2 vUv; uniform sampler2D uField; uniform vec2 uAt,uSize,uFrom,uSpan; uniform vec3 path1,path2,stone1,stone2,grass1,grass2,grass3,rock1,rock2,bed,shore,flower1,flower2,floor1;
-#define OCT 5
+const GROUND = `precision highp float; varying vec2 vUv; uniform sampler2D uField; uniform vec2 uAt,uSize,uFrom,uSpan; uniform vec3 path1,path2,stone1,stone2,grass1,grass2,grass3,rock1,rock2,bed,shore,flower1,flower2,floor1; uniform int OCT;
 ${NOISE}
 vec4 vor(vec2 p){vec2 i=floor(p),f=fract(p),id=vec2(0);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y),o=h2(i+g)*.8+.1;float d=length(g+o-f);if(d<a){b=a;a=d;id=i+g;}else b=min(b,d);}return vec4(a,b-a,id);}
 vec4 F(vec2 p){return texture2D(uField,(p-uAt)/uSize);}
@@ -92,10 +91,15 @@ void main(){vec2 p=uFrom+vUv*uSpan;vec4 f=F(p);vec2 id;float s=stones(p,f,id),la
  c*=1.-.4*smoothstep(20.,-40.,f.w);gl_FragColor=vec4(pow(c,vec3(1./2.2)),1.);}`;
 const PAINT = { path1: 0x8f7a5a, path2: 0xa89270, stone1: 0xa39c8a, stone2: 0xbdb5a0, grass1: 0x3c6638, grass2: 0x55833f, grass3: 0x2f6a4c, rock1: 0x6d6a60, rock2: 0x8d8878, floor1: 0x24452c, bed: 0x2f8a86, shore: 0x8a7a58, flower1: 0xf4f0e0, flower2: 0xf0a8b8 };
 const flatQuad = (uniforms, fragmentShader) => { const s = new THREE.Scene(), m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader, depthTest: false, toneMapped: false })); m.frustumCulled = false; s.add(m); return s; };
-function paintGround(renderer, tex, [z0, z1, w, dots]) {
-  const from = new THREE.Vector2(PX - LAP, z0 - LAP), span = new THREE.Vector2(w + 2 * LAP, z1 - z0 + 2 * LAP), target = new THREE.WebGLRenderTarget(Math.round(span.x * dots), Math.round(span.y * dots), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false, anisotropy: 8 });
-  const u = { uField: { value: tex }, uAt: { value: new THREE.Vector2(PX, PZ) }, uSize: { value: new THREE.Vector2(PW, PH) }, uFrom: { value: from }, uSpan: { value: span } }; for (const [n, v] of Object.entries(PAINT)) u[n] = { value: C(v) };
-  const s = flatQuad(u, GROUND); renderer.setRenderTarget(target); renderer.render(s, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); renderer.setRenderTarget(null); s.children[0].geometry.dispose(); s.children[0].material.dispose(); return target.texture;
+/** Paints all of SHEETS, one after the other, with one and the same shader. It is a big one, and Firefox prepares it from zero for every new material, so there is only one material for all of them.
+ *  How often `fb` repeats (OCT) is handed over as a number instead of written into the shader: the driver then keeps the loops as loops and is done three times sooner, with the same picture. */
+function paintGround(renderer, tex) {
+  const u = { OCT: { value: 5 }, uField: { value: tex }, uAt: { value: new THREE.Vector2(PX, PZ) }, uSize: { value: new THREE.Vector2(PW, PH) }, uFrom: { value: new THREE.Vector2() }, uSpan: { value: new THREE.Vector2() } }; for (const [n, v] of Object.entries(PAINT)) u[n] = { value: C(v) };
+  const s = flatQuad(u, GROUND), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), pictures = SHEETS.map(([z0, z1, w, dots]) => {
+    u.uFrom.value.set(PX - LAP, z0 - LAP); const span = u.uSpan.value.set(w + 2 * LAP, z1 - z0 + 2 * LAP), target = new THREE.WebGLRenderTarget(Math.round(span.x * dots), Math.round(span.y * dots), { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false, anisotropy: 8 });
+    renderer.setRenderTarget(target); renderer.render(s, eye); return target.texture;
+  });
+  renderer.setRenderTarget(null); s.children[0].geometry.dispose(); s.children[0].material.dispose(); return pictures;
 }
 
 /** `wind` bends plants; brush also leans away from anyone standing in it. */
@@ -118,7 +122,7 @@ export function buildGarden(stage, map) {
   const tex = new THREE.DataTexture(data, fw, fh, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
 
   // ground and cliffs, in tiles
-  const near = SHEETS.map(s => { const map = paintGround(stage.renderer, tex, s); map.colorSpace = THREE.NoColorSpace; const m = new THREE.MeshLambertMaterial({ map }); m.onBeforeCompile = k => { k.fragmentShader = k.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= pow(texture2D(map, vMapUv).rgb, vec3(2.2));'); }; return m; }), far = new THREE.MeshLambertMaterial({ color: C(PAINT.floor1).multiplyScalar(0.8) });
+  const near = paintGround(stage.renderer, tex).map(map => { map.colorSpace = THREE.NoColorSpace; const m = new THREE.MeshLambertMaterial({ map }); m.onBeforeCompile = k => { k.fragmentShader = k.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= pow(texture2D(map, vMapUv).rgb, vec3(2.2));'); }; return m; }), far = new THREE.MeshLambertMaterial({ color: C(PAINT.floor1).multiplyScalar(0.8) });
   const gx = i => X0 + (X1 - X0) * i / GX, gz = j => Z0 + (Z1 - Z0) * j / GZ, H = new Float32Array((GX + 1) * (GZ + 1)); for (let j = 0; j <= GZ; j++) for (let i = 0; i <= GX; i++) H[j * (GX + 1) + i] = heightAt(gx(i), gz(j));
   const h = (i, j) => H[clamp(j, 0, GZ) * (GX + 1) + clamp(i, 0, GX)], sheetAt = (i, j) => { const z = (gz(j) + gz(j + 1)) / 2; return gx(i) < PX ? -1 : SHEETS.findIndex(s => z >= s[0] && z < s[1] && gx(i + 1) <= PX + s[2]); };
   for (let tj = 0; tj < GZ; tj += 50) for (let ti = 0; ti < GX; ti += 40) for (let n = -1; n < SHEETS.length; n++) {
