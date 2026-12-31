@@ -1,7 +1,7 @@
 import { World } from './engine/world.js';
 import { Arena } from './engine/arena.js';
 import { Dummy } from './engine/unit.js';
-import { CHAMPIONS } from './champions/index.js';
+import { CHAMPIONS, OPPONENTS, abilityHelp, opponent } from './champions/index.js';
 import garden from './maps/garden.js';
 import testlane from './maps/testlane.js';
 import { Lane } from './engine/lane.js';
@@ -14,7 +14,7 @@ import { LaneSound, LANE_SFX } from './view/lanesound.js';
 import { Fx } from './view/fx.js';
 import { Glow } from './view/glow.js';
 import { warm as warmRecall } from './view/skyrecall.js';
-import { WorldSound, WORLD_SFX, STONE_STEPS } from './view/worldsound.js';
+import { WorldSound, WORLD_SFX, STONE_STEPS, foeSounds } from './view/worldsound.js';
 import { Audio } from './view/audio.js';
 import { Hud } from './view/hud.js';
 import { MatchHud } from './view/matchhud.js';
@@ -43,20 +43,23 @@ setInterval(() => { const r = lab.world?.record; if (!r || r.world.time < 60 || 
 let turn = 0;
 async function start(id) {
   const mine = ++turn, box = $('loading'); box.hidden = false; box.textContent = 'Loading…'; const def = (await CHAMPIONS[id].load()).default;
-  const old = lab.world; lab.world = lab.champion = null; controls.setChampion(null); if (old) { for (const u of old.units) stage.removeUnit(u); hud.reset(); board.hide(); war?.clear(); sounds?.clear(); } const mode = scenario(); $('skillrow').hidden = mode !== 'match'; stage.locked = true;
+  const old = lab.world; lab.world = lab.champion = null; controls.setChampion(null); if (old) { for (const u of old.units) stage.removeUnit(u); hud.reset(); board.hide(); war?.clear(); sounds?.clear(); } const mode = scenario(); $('foerow').hidden = $('skillrow').hidden = mode !== 'match'; stage.locked = true;
   const world = new World({ arena: new Arena(lane), fx, audio }); world.options.noCooldowns = $('nocd').checked; const c = new def.Class(def, { match: lane.base, lane: lane.start }[mode] ?? lane.spawn);
   audio.load(def.sfx, `champions/${id}/sfx/`); await stage.addUnit(c, e => { if (e.total) { box.replaceChildren(def.name, Object.assign(document.createElement('small'), { textContent: def.title ?? '' }), `Loading ${Math.round(e.loaded / e.total * 100)} %`); } });
-  let foe = null; if (mode === 'match') { const other = (await import('./champions/guardian/index.js')).default; foe = new other.Class(other, lane.foeBase, 'red'); foe.guise = localStorage.getItem('lab.guardian') ?? 'gate'; foe.yaw = foe.wantYaw = foe.viewYaw = 0; audio.load(other.sfx, 'champions/guardian/sfx/', 'guardian'); await stage.addUnit(foe); }
+  let foe = null; if (mode === 'match') { const rival = opponent($('foe').value), other = (await OPPONENTS[rival].load()).default; foe = new other.Class(other, lane.foeBase, 'red'); foe.guise = localStorage.getItem('lab.guardian') ?? 'gate'; foe.yaw = foe.wantYaw = foe.viewYaw = 0; foe.outlet = sounds.outlet(foe); audio.load(CHAMPIONS[rival] ? foeSounds(other.sfx) : other.sfx, `champions/${rival}/sfx/`, 'foe'); await stage.addUnit(foe); }
   if (mine !== turn) { stage.removeUnit(c); if (foe) stage.removeUnit(foe); return; }
   world.add(c); if (mode === 'match') { const field = new Lane(world, lane, { rebuild: false }); world.add(foe); c.home = { ...lane.base }; foe.home = { ...lane.foeBase }; new Match(world, field, [c, foe]); new Record(world, c, foe); lab.rival = new Rival(world, foe, $('skill').value); } else if (mode === 'lane') { new Lane(world, lane); c.home = { ...lane.camp }; } else for (const [i, p] of lane.dummies.entries()) { const d = world.add(new Dummy({ name: `Dummy ${i + 1}`, pos: p })); await stage.addUnit(d); }
-  glow.warm(); if (def.recall) warmRecall(glow); lab.world = world; lab.champion = c; hud.setChampion(c); controls.setChampion(c); box.hidden = true; history.replaceState(null, '', `?champion=${id}${lane === testlane ? '&map=testlane' : ''}`); $('champion').value = id;
+  glow.warm(); if (def.recall) warmRecall(glow); lab.world = world; lab.champion = c; hud.setChampion(c); controls.setChampion(c); box.hidden = true; history.replaceState(null, '', `?champion=${id}${lane === testlane ? '&map=testlane' : ''}`); $('champion').value = id; help(def);
 }
+/** The ability lines of the Controls panel follow the champion. */
+function help(def) { for (const e of document.querySelectorAll('.casts')) e.remove(); $('aftercasts').before(...abilityHelp(def).flatMap(pair => pair.map((textContent, i) => Object.assign(document.createElement(i ? 'dd' : 'dt'), { className: 'casts', textContent })))); }
 
 for (const [id, c] of Object.entries(CHAMPIONS)) $('champion').add(new Option(c.name, id));
+for (const [id, c] of Object.entries(OPPONENTS)) $('foe').add(new Option(c.name, id)); $('foe').value = opponent(localStorage.getItem('lab.foe'));
 const pick = id => start(id).catch(e => fail('Loading the champion', e));
 $('champion').onchange = e => { e.target.blur(); pick(e.target.value); };
 $('nocd').onchange = e => { e.target.blur(); if (lab.world) lab.world.options.noCooldowns = e.target.checked; };
-for (const k of ['scenario', 'skill']) $(k).onchange = e => { e.target.blur(); localStorage.setItem('lab.' + k, e.target.value); again(); };
+for (const k of ['scenario', 'foe', 'skill']) $(k).onchange = e => { e.target.blur(); localStorage.setItem('lab.' + k, e.target.value); again(); };
 $('again').onclick = e => { e.target.blur(); again(); };
 $('glow').onchange = e => { e.target.blur(); glow.set(e.target.checked); localStorage.setItem('lab.glow', glow.on ? 'on' : 'off'); glow.warm(); };
 $('sound').oninput = e => audio.setVolume(+e.target.value); $('sound').onchange = e => e.target.blur();

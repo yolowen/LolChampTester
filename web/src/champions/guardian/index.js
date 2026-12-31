@@ -1,5 +1,5 @@
 // The stone guardian: the opponent of the 1v1 match, a champion-sized statue of the enemy temple. Three attacks that are easy to read: each shows on the ground where it will land before it does.
-// Not in the picker. Its body is drawn by view/guardian.js, its decisions are made by engine/rival.js.
+// Not in the champion picker, only among the opponents. Its body is drawn by view/guardian.js, its decisions are made by engine/rival.js.
 import { Champion } from '../../engine/champion.js';
 import { along, dist } from '../../engine/math.js';
 

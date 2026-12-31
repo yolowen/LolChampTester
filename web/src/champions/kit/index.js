@@ -210,6 +210,7 @@ export default {
     // the cocoon and the passing day (view/skyrecall.js), timed to the recall clip
   spawn: { clip: 'spawn', hold: 1.3 }, fidget: { clip: 'idle2', hold: 2.35 }, halt: { clip: 'halt', hold: 0.7, after: 0.4 },
   passive: { name: 'Flying', text: '4 stacks from attacks and Q lift Borea off for 4 s: faster, longer-reaching attacks, and Q becomes Nosedive. Every attack that hits while flying starts the 4 s again.', stacks: c => c.flying ? null : c.stacks, max: 4, timer: c => c.flying ? Math.max(0, c.flightUntil - c.now) : 0 },
+  controls: [['Q W E R', 'Abilities, toward the cursor. E: tap, or hold and drag to draw its line']],
   abilities: {
     Q: { name: 'Mantle', text: 'Pounce over minions and pin whoever Borea lands on. An enemy champion on the way is caught and pinned. The wings slam down, hurting and slowing everyone else around.', cooldown: D.Q.cooldown, range: { r: D.Q.reach }, cast(a) { return this.flying ? this.dive(a) : this.mantle(a); }, pips: c => c.flying && c.qReset ? 1 : 0,
       form: c => c.flying ? NOSEDIVE : null },

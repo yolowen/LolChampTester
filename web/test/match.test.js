@@ -9,11 +9,14 @@ import { Rival } from '../src/engine/rival.js';
 import garden from '../src/maps/garden.js';
 import kitDef from '../src/champions/kit/index.js';
 import guardDef, { DATA as G } from '../src/champions/guardian/index.js';
+import hadalDef from '../src/champions/hadal/index.js';
+import { CHAMPIONS, OPPONENTS, abilityHelp, opponent } from '../src/champions/index.js';
+import { Record } from '../src/engine/record.js';
 
 const arena = new Arena(garden);
-function begin({ rival = false, waves = false, seed = 7 } = {}) {
+function begin({ rival = false, waves = false, seed = 7, foeDef = guardDef } = {}) {
   let s = seed; const random = () => (s = s * 16807 % 2147483647) / 2147483647, w = new World({ arena, random }), lane = new Lane(w, garden, { rebuild: false });
-  const add = (def, team, home) => { const c = w.add(new def.Class(def, home, team)); c.home = { ...home }; return c; }, kit = add(kitDef, 'blue', garden.base), foe = add(guardDef, 'red', garden.foeBase), match = new Match(w, lane, [kit, foe]); if (!waves) lane.nextWave = Infinity; if (rival) new Rival(w, foe, 'fair');
+  const add = (def, team, home) => { const c = w.add(new def.Class(def, home, team)); c.home = { ...home }; return c; }, kit = add(kitDef, 'blue', garden.base), foe = add(foeDef, 'red', garden.foeBase), match = new Match(w, lane, [kit, foe]); if (!waves) lane.nextWave = Infinity; if (rival) new Rival(w, foe, 'fair');
   const run = t => { for (let i = 0; i < Math.round(t * 60); i++) w.advance(1 / 60); }, face = (gap = 300) => { Object.assign(kit.pos, { x: 0, z: 200 }); Object.assign(foe.pos, { x: 0, z: 200 - gap }); };
   const red = lane.of('red'); run(0.05); return { w, lane, kit, foe, match, run, face, red };
 }
@@ -53,4 +56,22 @@ test('a stun ends a spell that is still winding up, for either champion', () => 
 });
 test('computer player: walks to the lane, learns, takes last hits, and breaks the crystal of someone who never shows up', () => {
   const { w, kit, foe, match, run } = begin({ rival: true, waves: true }); run(90); assert.ok(foe.pos.z > -4500, `still at ${foe.pos.z}`); run(150); assert.ok(foe.slain >= 5, `${foe.slain} last hits`); assert.equal(foe.points, 0); while (!match.over && w.time < 1200) run(10); assert.equal(match.over?.winner, 'red'); assert.ok(match.over.at > 240, `after ${match.over.at} s`); assert.equal(kit.kills, 0);
+});
+
+// ---- who the computer plays ---------------------------------------------------------------------------------------------
+test('opponent: the Stone Guardian unless another one is chosen, also after a choice that no longer exists', async () => {
+  assert.deepEqual(Object.keys(OPPONENTS), ['guardian', 'hadal']); assert.equal(opponent('hadal'), 'hadal'); for (const none of [null, undefined, '', 'nobody', 'kit', 'toString']) assert.equal(opponent(none), 'guardian', `${none}`);
+  for (const [id, o] of Object.entries(OPPONENTS)) { const def = (await o.load()).default; assert.equal(def.id, id); assert.equal(def.name, o.name); }
+});
+test('opponent Hadal: the computer walks him to the lane, takes last hits, and fights with both halves', () => {
+  const { w, kit, foe, run } = begin({ rival: true, waves: true, foeDef: hadalDef }), seen = {}; assert.equal(foe.pet.team, 'red'); run(100); assert.ok(foe.pos.z > -4500, `still at ${foe.pos.z}`); assert.equal(foe.points, 0); let last = w.time;
+  for (let i = 0; i < 40; i++) { if (kit.alive) Object.assign(kit.pos, { x: 0, z: 200 }); run(1); for (const e of w.events) if (e.t > last) seen[e.type] = (seen[e.type] ?? 0) + 1; last = w.time; }
+  assert.ok(foe.slain >= 3, `${foe.slain} last hits`); assert.ok(seen.command >= 2 && seen.both >= 1, JSON.stringify(seen)); assert.ok(kit.deaths > 0 || kit.hp < kit.maxHp);
+});
+test('opponent Hadal: what he heals is not written down as the player\'s', () => {
+  const { w, kit, foe, face } = begin({ foeDef: hadalDef }), r = new Record(w, kit, foe); face(); foe.hp = 200; foe.strike(kit, 5, 'x', 'dark'); foe.strike(kit, 5, 'x', 'light'); assert.ok(foe.hp > 200); assert.equal(r.healed, 0);
+});
+test('controls: every champion explains its own ability keys; only Borea draws a line, only Hadal commands a jelly', async () => {
+  const text = {}; for (const [id, c] of Object.entries(CHAMPIONS)) { const help = abilityHelp((await c.load()).default); assert.ok(help.length && help.every(l => l.length === 2 && l.every(Boolean)), id); text[id] = help.flat().join(' '); }
+  assert.match(text.kit, /draw its line/); assert.doesNotMatch(text.hadal, /draw/); assert.match(text.hadal, /again.*jelly.*Q .*W .*E .*R/); assert.doesNotMatch(text.blockout, /draw|jelly/);
 });

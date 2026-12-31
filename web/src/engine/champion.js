@@ -23,6 +23,8 @@ export class Champion extends Unit {
     this.attackLockUntil = 0; this.faceUntil = 0; this.clip = { name: null, until: 0 }; this.idleSince = 0; this.recallEnds = 0; this.hover = 0; this.hoverTarget = 0; this.lean = this.bend = this.tailBend = 0; this.viewYaw = this.yaw; this.look = { x: this.yaw, v: 0 }; this.tip = { x: 0, v: 0 }; this.curl = { x: 0, v: 0 }; this.trail = { x: 0, v: 0 };
   }
 
+  /** Where this champion's own sounds go. The page gives the opponent an outlet of its own, heard from where it stands (view/worldsound.js). */
+  get audio() { return this.outlet ?? this.world.audio; }
   // ---- numbers a kit can override -------------------------------------------------------------------------------
   get ad() { return this.def.stats.ad + this.grown('ad') + this.bonusAd; }
   get bonusAd() { return (this.baseBonusAd ?? this.def.stats.bonusAd ?? 0) + (this.bought.ad ?? 0); }

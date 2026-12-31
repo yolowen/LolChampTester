@@ -1,5 +1,5 @@
 # NOW - where things stand (keep to one page; history is in LOG.md)
-Last updated 2026-12-30. Whoever closes a pass updates this file. The newest state of a champion in work is always the top entry of `docs/LOG.md`.
+Last updated 2026-12-31. Whoever closes a pass updates this file. The newest state of a champion in work is always the top entry of `docs/LOG.md`.
 
 ## Borea (files and code: `kit`)
 Finished and approved by yolowen after playing: model (14,348 triangles), all animations, Q Mantle / Nosedive, W Updraft, E Feather Fan, R Aerial Ace, recall, defeat, and every sound. Rules: `docs/KIT.md`. Look: `docs/BRIEF.md`.
@@ -18,7 +18,7 @@ Small open points, ideas set aside and yolowen's early words: end of `docs/HADAL
 `HADAL_MODEL.md` still needs a tidy: three triangle budgets, two export speeds, and the old look list with horns and red skin. `HADAL_KIT3.md`, `HADAL_KIT4.md` and `HADAL_DEPTH.md` are earlier rounds.
 
 ## The game
-Sunken Garden map, minion waves, towers, brush, a 1v1 match against the Stone Guardian with gold, levels and a small shop. All approved ("Feels right", 2026-12-23). Tests: `cd web && npm test`.
+Sunken Garden map, minion waves, towers, brush, a 1v1 match against the Stone Guardian with gold, levels and a small shop. All approved ("Feels right", 2026-12-23). New on 2026-12-31, not yet tried by yolowen: Hadal can be picked as the opponent, and the Controls panel explains the chosen champion's own keys. Tests: `cd web && npm test`.
 
 ## Known faults in the code (found 2026-12-24, not fixed)
 - The Stone Guardian falls in Borea's feather burst: a champion without its own defeat drops into Borea's (`web/src/view/fx.js`, `fallen`).

@@ -14,6 +14,10 @@ const HORNS = ['begin', 'horn', 'slain', 'tower.won', 'tower.lost'], REST = 10; 
 export const LOW = { share: 0.25, every: 1.05 }, STONE_STEPS = [0, 0.5];
 const HERE = { db: 0, pan: 0 }, KEYS = ['Q', 'W', 'E', 'R'];
 
+const FOE = 'foe.';
+/** An opponent's sounds under names of their own, so that they never replace the player's: Borea and Hadal both have a `strike` and a `land`. */
+export const foeSounds = sfx => Object.fromEntries(Object.entries(sfx ?? {}).map(([k, s]) => [FOE + k, s]));
+
 export class WorldSound {
   /** `gait(unit)`: where in its step a walking body is, { at: 0 to 1, falls: [when a foot lands] }, or null when it is not walking on the ground. `ground(x, z)`: 'stone' or 'grass'. */
   constructor(audio, { gait = () => null, ground = () => 'stone', random = Math.random } = {}) { Object.assign(this, { audio, gait, ground, random }); this.clear(); }
@@ -23,6 +27,8 @@ export class WorldSound {
   tell(key, lead = 0) { if (HORNS.includes(key)) this.blown = this.time; return this.audio.play(key, lead, 1, HERE); }
   /** A champion's own sound, only if the player can see it. Returns a handle that can stop it. */
   voice(u, key, lead = 0) { return u.world.visible(u, 'blue') ? this.put(key, u.pos, { lead }) : undefined; }
+  /** For an opponent that is also a playable champion: takes the same calls as the player's own sounds, and plays them from where it stands. Only what the player can see is heard. */
+  outlet(u) { return { play: (key, lead = 0, rate = 1) => { const at = u.heardAt ?? (u.world.visible(u, 'blue') ? u.pos : null); return at ? this.put(FOE + key, at, { lead, rate }) : undefined; } }; }
   ping(kind, pos) { const now = this.time; this.pings = this.pings.filter(t => now - t < 4); if (this.pings.length >= 3) return false; this.pings.push(now); this.tell('ping.' + kind); return true; }
 
   /** Once a frame. Compares the world with a frame ago, so the rules need not know about sounds. */
