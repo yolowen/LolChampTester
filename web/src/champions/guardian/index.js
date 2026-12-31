@@ -68,7 +68,7 @@ export class Guardian extends Champion {
 }
 
 export default {
-  id: 'guardian', name: 'Stone Guardian', title: 'keeper of the enemy temple', Class: Guardian, figure: 'guardian',
+  id: 'guardian', name: 'Stone Guardian', title: 'keeper of the enemy temple', Class: Guardian, figure: 'guardian', falls: 'stone',
   stats: { hp: 760, armor: 42, mr: 38, ad: 86, attackSpeed: 0.72, moveSpeed: 335, attackRange: 185, radius: 65, hpRegen: 1.7, growth: { hp: 185, ad: 9, armor: 5, mr: 2.6, attackSpeed: 0.022 } },
   attack: { length: 0.9, hit: 0.342, clips: ['attack1', 'attack2'], fadeIn: 0.1, restFade: 0.2 },
   abilities: {

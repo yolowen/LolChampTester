@@ -9,6 +9,9 @@ import * as hunt from './hunt.js';
 import * as moth from './moth.js';
 import * as sky from './skyrecall.js';
 
+/** Defeats a champion can ask for by name in its definition (`falls`). Borea's comes with `def.defeat`; without either it is the plain one in lane.js. */
+const FALLS = { stone: guard.fallen };
+
 /** Short-lived visual effects. Everything here is cosmetic: hits are decided in the rules, never by these meshes. */
 export class Fx {
   constructor(scene) { this.root = new THREE.Group(); scene.add(this.root); this.live = []; this.numbers = []; this.dot = new THREE.IcosahedronGeometry(1, 0); }
@@ -19,6 +22,8 @@ export class Fx {
     for (const e of this.live) { e.age += dt; if (e.age < e.life) e.update?.(e.age / e.life, e.mesh); }
     this.live = this.live.filter(e => { if (e.age < e.life) return true; if (e.shine && !--this.glow.busy) for (const l of this.glow.lights) l.intensity = 0; e.done?.(); this.root.remove(e.mesh); e.mesh.traverse(o => { if (o.geometry && o.geometry !== this.dot) o.geometry.dispose(); o.material?.dispose(); }); return false; });
   }
+  /** "Start over": whatever still lies about from the last round goes. A feather waits for its own world to tell it that it is gone, and that world has stopped. kept: made once for the whole visit. */
+  clear() { for (const e of this.live) if (!e.kept) e.life = 0; this.update(0); }
   label(target, text) { this.numbers.push({ target, amount: text, type: 'status' }); }
   damageNumber(target, amount, type) { this.numbers.push({ target, amount, type }); }
 
@@ -63,7 +68,7 @@ export class Fx {
   // the lane (lane.js): only there on maps with minions and towers
   laneHit(kind, target, from) { this.lane?.hit(kind, target, from); }
   towerDown(u) { this.lane?.towerDown(u); }
-  fallen(u) { if (u.def?.figure === 'hadal') hadal.fallen(this, u); else if (u.fall && this.glow) defeat(this, u); else if (this.lane) this.lane.fallen(u); else this.dust(u.pos, 150); }
+  fallen(u) { if (u.def?.figure === 'hadal') hadal.fallen(this, u); else if (u.fall && this.glow) defeat(this, u); else if (FALLS[u.def?.falls]) FALLS[u.def.falls](this, u); else if (this.lane) this.lane.fallen(u); else this.dust(u.pos, 150); }
   recall(u, T) { if (u.def.recall && this.glow) sky.recall(this, u, T); }
   arrive(u) { if (u.def.recall && this.glow) sky.arrive(this, u); }
   shine(mesh, life, update) { this.glow.busy++; const e = this.add(mesh, life, update); e.shine = true; return e; }

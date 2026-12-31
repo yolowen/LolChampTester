@@ -21,6 +21,7 @@ How it must look, move and sound: `docs/CHAMPION_STANDARDS.md`. Below is only th
 2. Fill in stats and abilities. A spell is a generator: `yield* this.wait(0.3)`, `yield* this.dash(to, { speed })`, then `world.damage(...)`.
    `cooldown`, `cost`, `recast`, `ready`, `pips` on the ability drive casting and the ability bar.
 3. When the model exists: export a GLB, set `model: { url, scale }`. Clips the engine plays by name: idle, walk, recall, plus those in `attack`. Optional: `halt: { clip, hold, after }` (end of a run), `recall: { turn }` (the cocoon and passing day of `view/skyrecall.js`, made for Kit's clip), `lean` in radians (tips into turns), `bend: { front, back }` (bones that curve into a turn, share each).
+4. Its defeat: `defeat` (timed to clips, as Borea has) or `falls: '<name>'` (a name in `FALLS`, `view/fx.js`, as the Guardian has). Without either it gets the plain one: dust, a few stones, a light that goes out.
 
 ## Exporting Kit
 `blender.exe -b kit_champion_lowpoly.blend --python scripts/export_web_glb.py` writes `web/public/champions/kit/kit.glb` and
@@ -38,6 +39,7 @@ yolowen may be playing in the front Browser tab: run checks in your own backgrou
 - Camera: 56 degrees down, 2250 away, vertical field of view fixed at 40.1 degrees (= 66 wide on 16:9). Size lock 0.6 = `model.scale` 60.
 - The rules advance in steps of at most 1/120 s, so timings hold at any frame rate. Tested at 30, 60 and 144.
 - Clip fades keep weights adding up to 1 even when interrupted; otherwise the bind pose leaks in.
+- "Start over" must give everything back. `stage.removeUnit` frees a model (`view/release.js`); a shape or picture made once and used by many is marked with `shared()`. `fx.clear()` ends every effect; one that is made once for the whole visit gets `kept = true`. Check with `scripts/restart_memory_scene.js`: every column stays level.
 - What happened in yolowen's matches: `lab.records` in the console of the browser yolowen plays in, the last eight, newest first (`engine/record.js`: damage by spell, kills, purchases, levels by the minute, how often the enemy got away nearly dead). Saved every ten seconds from the first minute on, so "Start over" does not lose it. Delete your own test matches from `localStorage['lab.records']`.
 - A hidden browser tab or covered window is throttled to a few fps. That is not the game: set `lab.manual = true` and step with `lab.frame(1/60)`.
 - Spells look for targets in `world.enemies` (no towers); basic attacks and the mouse use `world.targets` (towers too, and only what the team can see).

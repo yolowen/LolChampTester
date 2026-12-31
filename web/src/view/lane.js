@@ -73,13 +73,8 @@ export class LaneView {
       if (t >= f.next) { f.next = t + 0.09; const a = R(0, TAU), h = Math.max(60, 460 * (1 - t / 1.3)); this.chips(x + Math.sin(a) * 90, h, z + Math.cos(a) * 90, 4, 260, 24); this.dust(x, z, 230, 7, 20, 60, 1.3); }
       if (!f.thud && t > 1.28) { f.thud = true; this.chips(x, 90, z, 34, 520, 26); this.dust(x, z, 460, 34, 16, 78, 1.7); this.fx.ring(u.pos, 120, 620, 0xe8dcc0, 0.7); } return true; });
   }
-  fallen(u) {   // Kit goes down: the wings come apart into light and feathers
-    const { x, z } = u.pos, y = 90 + u.height + (u.hover ?? 0), dyes = [C(0x1fe873), C(0x12b4ff), C(0xff4fa8), C(0x7440ff), WHITE]; for (let i = 0; i < 34; i++) this.stones.add({ x: x + R(-60, 60), y: y + R(-40, 60), z: z + R(-60, 60), vx: R(-150, 150), vy: R(80, 330), vz: R(-150, 150), g: 260, size: R(5, 12), life: R(0.9, 1.7), color: i % 3 ? WHITE : dyes[i % 5] });
-    for (let i = 0; i < 40; i++) { const a = R(0, TAU), r = R(10, 170); this.lights.flash(x + Math.sin(a) * r, y + R(-60, 200), z + Math.cos(a) * r, R(16, 40), dyes[i % 5], 1.3, R(0.4, 1.3), 0.2); } this.lights.flash(x, y, z, 300, dyes[1], 1.1, 0.5, 1.5); this.lights.flash(x, y, z, 150, WHITE, 1.1, 0.25, 1.6); this.fx.ring(u.pos, 40, 300, 0x9fe8ff, 0.6);
-    if (!this.fx.lit) return; const { glow } = this.fx, lamp = glow.light(0x5ad0ff), g = new THREE.Group(), p = (a, r, h) => V(Math.sin(a) * r, h, Math.cos(a) * r), dye = [0x1fe873, 0x12b4ff, 0xff4fa8, 0x7440ff, 0xffffff];
-    const soul = [0, 1, 2, 3].map(i => glow.ribbon(Array.from({ length: 30 }, (_, j) => { const t = j / 29; return p(i / 4 * TAU + 5.2 * t, 95 - 75 * t, 10 + 430 * t); }), 30, { a: dye[i], b: 0x7440ff, shape: [0.6, 0.5] })), dust = glow.motes(Array.from({ length: 120 }, (_, i) => { const a = R(0, TAU), r = R(10, 110), late = R(0, 0.25); return { p: p(a, r, R(20, 180)), v: p(a, R(20, 130), R(120, 420)), size: R(20, 52), color: dye[i % 5], from: late, to: R(0.6, 1) }; }));
-    g.add(...soul, dust); g.position.set(x, 0, z); this.fx.shine(g, 1.3, q => { soul.forEach(m => m.show(Math.max(0, q * 1.6 - 0.6), Math.max(0.001, Math.min(1, q * 2.2)), (1 - q) ** 0.8)); dust.show(q); lamp(x, y, z, 14 * (1 - q) ** 2); });
-  }
+  /** A champion without a defeat of its own goes down: dust, a few stones, a light in its team's colour that goes out. Says nothing about who it was, so it fits anyone new. */
+  fallen(u) { const { x, z } = u.pos, y = 90 + u.height + (u.hover ?? 0); this.lights.flash(x, y, z, 170, PALE[u.team], 0.8, 0.4, 1.4); this.chips(x, y, z, 10, 210, 7); this.dust(x, z, 150, 16, 12, 34, 1); }
 
   drawShots(world, dt) {
     let balls = 0, shards = 0; for (const p of world.projectiles) {

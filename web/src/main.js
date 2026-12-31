@@ -43,13 +43,13 @@ setInterval(() => { const r = lab.world?.record; if (!r || r.world.time < 60 || 
 let turn = 0;
 async function start(id) {
   const mine = ++turn, box = $('loading'); box.hidden = false; box.textContent = 'Loading…'; const def = (await CHAMPIONS[id].load()).default;
-  const old = lab.world; lab.world = lab.champion = null; controls.setChampion(null); if (old) { for (const u of old.units) stage.removeUnit(u); hud.reset(); board.hide(); war?.clear(); sounds?.clear(); } const mode = scenario(); $('skillrow').hidden = mode !== 'match'; stage.locked = true;
+  const old = lab.world; lab.world = lab.champion = null; controls.setChampion(null); if (old) { for (const u of old.units) stage.removeUnit(u, { later: true }); fx.clear(); hud.reset(); board.hide(); war?.clear(); sounds?.clear(); } const mode = scenario(); $('skillrow').hidden = mode !== 'match'; stage.locked = true;
   const world = new World({ arena: new Arena(lane), fx, audio }); world.options.noCooldowns = $('nocd').checked; const c = new def.Class(def, { match: lane.base, lane: lane.start }[mode] ?? lane.spawn);
   audio.load(def.sfx, `champions/${id}/sfx/`); await stage.addUnit(c, e => { if (e.total) { box.replaceChildren(def.name, Object.assign(document.createElement('small'), { textContent: def.title ?? '' }), `Loading ${Math.round(e.loaded / e.total * 100)} %`); } });
   let foe = null; if (mode === 'match') { const other = (await import('./champions/guardian/index.js')).default; foe = new other.Class(other, lane.foeBase, 'red'); foe.guise = localStorage.getItem('lab.guardian') ?? 'gate'; foe.yaw = foe.wantYaw = foe.viewYaw = 0; audio.load(other.sfx, 'champions/guardian/sfx/', 'guardian'); await stage.addUnit(foe); }
   if (mine !== turn) { stage.removeUnit(c); if (foe) stage.removeUnit(foe); return; }
   world.add(c); if (mode === 'match') { const field = new Lane(world, lane, { rebuild: false }); world.add(foe); c.home = { ...lane.base }; foe.home = { ...lane.foeBase }; new Match(world, field, [c, foe]); new Record(world, c, foe); lab.rival = new Rival(world, foe, $('skill').value); } else if (mode === 'lane') { new Lane(world, lane); c.home = { ...lane.camp }; } else for (const [i, p] of lane.dummies.entries()) { const d = world.add(new Dummy({ name: `Dummy ${i + 1}`, pos: p })); await stage.addUnit(d); }
-  glow.warm(); if (def.recall) warmRecall(glow); lab.world = world; lab.champion = c; hud.setChampion(c); controls.setChampion(c); box.hidden = true; history.replaceState(null, '', `?champion=${id}${lane === testlane ? '&map=testlane' : ''}`); $('champion').value = id;
+  glow.warm(); if (def.recall) warmRecall(glow); stage.sweep(); lab.world = world; lab.champion = c; hud.setChampion(c); controls.setChampion(c); box.hidden = true; history.replaceState(null, '', `?champion=${id}${lane === testlane ? '&map=testlane' : ''}`); $('champion').value = id;
 }
 
 for (const [id, c] of Object.entries(CHAMPIONS)) $('champion').add(new Option(c.name, id));

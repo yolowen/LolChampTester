@@ -39,6 +39,15 @@ export function quake(fx, u, r) {
 }
 export function stoneHit(fx, u, t, big) { const L = fx.lane, dx = t.pos.x - u.pos.x, dz = t.pos.z - u.pos.z, l = Math.hypot(dx, dz) || 1, x = t.pos.x - dx / l * 40, z = t.pos.z - dz / l * 40, y = 85 + t.height; if (!L) return fx.spark(t, 0xffd9a0); L.chips(x, y, z, big ? 14 : 7, big ? 320 : 230, big ? 11 : 8, undefined, Math.atan2(dx, dz)); L.lights.flash(x, y, z, big ? 170 : 110, new THREE.Color(HOT), 0.9, 0.2, 1.5); L.dust(t.pos.x, t.pos.z, big ? 130 : 60, big ? 10 : 4, 8, big ? 30 : 18, 0.7); }
 export function chargeDust(fx, u) { if (u.now < (u.dustAt ?? 0)) return; u.dustAt = u.now + 0.05; fx.lane?.dust(u.pos.x, u.pos.z, 70, 3, 8, 30, 0.7); fx.lane?.chips(u.pos.x, 10, u.pos.z, 1, 190, 8); }
+/** Its defeat, over the body that breaks into its stones (`shatter` in guardian.js): splinters where the joints give, one heavy cloud when the stones hit the ground, and a last breath of dust when they are gone. No light, no feathers: it goes out, it does not burst. */
+const DUSK = [0x4b4453, 0x7b7080, 0xa1969b, 0xc8bcb6].map(c => new THREE.Color(c)), FALL = { down: 0.5, gone: 3.9 };
+export function fallen(fx, u) {
+  const L = fx.lane, { x, z } = u.pos; if (!L) return fx.dust(u.pos, 220); const steps = [
+    [0, () => { L.chips(x, 170, z, 12, 230, 9, DUSK); L.dust(x, z, 90, 6, 120, 26, 0.7); }],
+    [FALL.down, () => { L.chips(x, 24, z, 22, 380, 13, DUSK); L.dust(x, z, 300, 30, 12, 52, 1.5); }],
+    [FALL.gone, () => L.dust(x, z, 190, 22, 14, 46, 1.2)]]; const T = FALL.gone + 0.1;
+  fx.add(new THREE.Group(), T, k => { while (steps.length && k * T >= steps[0][0]) steps.shift()[1](); });
+}
 /** The shield: a pane of pale light in six pieces that turns slowly round the statue. */
 export function stoneSkin(fx, u, T) {
   const g = new THREE.Group(), m = fx.mat(0xffd9a0, 0.3); for (let i = 0; i < 6; i++) { const h = new THREE.Group(), p = new THREE.Mesh(new THREE.PlaneGeometry(78, 120), m); p.position.set(0, 78, 105); h.rotation.y = i / 6 * 6.283; h.add(p); g.add(h); }
