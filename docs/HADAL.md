@@ -30,7 +30,7 @@ For comparison: Borea 620 HP, 345 speed, range 150 on the ground; Stone Guardian
 - `web/src/champions/hadal/`: `data.js` (numbers), `index.js` (spells, both halves), `jelly.js` (the jelly's rules). Body: `web/src/view/hadalmodel.js`, jelly and its four moves `heartjelly.js` (`answer`), effects, thread and waiting letters `hadalfx.js` (`companion`), W's effects `hadalw.js`. Tests: `web/test/hadal.test.js`.
 - New for any champion: `basicOnly` (a thing only basic attacks can touch), `pet` (the computer strikes a companion left within reach); a key with two halves (`pair` in `index.js`: `recast`, `form`, and `left`, the bar on the key).
 - Clips: Q `stab` (redone for the lance on 2026-12-29), W `sand`, E `riptide`, R `dive` and `rise`.
-- The computer can play him in tests (`plan`), but he cannot be picked as the opponent yet.
+- The computer can play him (`plan`), and he can be picked as the opponent in a match (since 2026-12-31; how it works: `docs/WEB.md`, "Opponents"). When both sides are Hadal, only the health bars and the small map tell them apart.
 - Look again: `node scripts/game_shots.mjs --run scripts/hadal_twopart_scene.js --out review/hadal_twopart/pairs.jpg`; the ink and a whole combo: `scripts/hadal_ink_scene.js`.
 
 ## What yolowen said early on that still guides
@@ -41,8 +41,7 @@ For comparison: Borea 620 HP, 345 speed, range 150 on the ground; Stone Guardian
 
 ## Small open points (found while building, nobody is on them)
 - Implosion still snaps shut when the jelly's light goes out during its 0.2 s swell; Bright Sand and Undertow are cancelled in that case. Rule gap: ask yolowen or leave.
-- `Controls` in `web/index.html` explains E as Borea's ("hold and drag to draw its line"); Hadal's E is not drawn, and his second presses are not mentioned.
-- He cannot be picked as the opponent yet. The lance is a file of its own; bake it into his body file with a later export.
+- The lance is a file of its own; bake it into his body file with a later export.
 - Remodel the jellyfish: yolowen is okay with it "at some point" (`HADAL_KIT5.md`). The idea: shape it round the rose window that its heart throws. Storyboard first.
 - No word from yolowen yet in play: Q's second press, R (is it too strong at 500?).
 - Offered to yolowen and passed over, do not ask again: W's second press as an over-the-shoulder yank, full-body moves for the commands of Q and R, the name "Rose Window" for Bright Sand, a separate critic agent.

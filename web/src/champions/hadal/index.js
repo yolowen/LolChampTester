@@ -13,6 +13,8 @@ const FAREWELL = [['lastPulse', 0.22], ['lastLance', 1.12], ['lastDown', 1.42], 
 export class Hadal extends Champion {
   constructor(def, pos, team) { super(def, pos, team); this.barY = 285; this.pet = null; this.rush = null; this.zone = null; this.sip = 0; this.sipAt = 0; this.told = -9; this.calls = null; this.quiet(); }
   get fx() { return this.world.fx; }
+  /** His storm is in plain sight even while it hides him: as an opponent he is heard from there (view/worldsound.js, `outlet`). */
+  get heardAt() { return this.zone?.pos ?? null; }
   /** Raw damage of a half: his, or the jelly's. */
   power(key, half = HIS) { const a = half === ITS ? D[key].light : D[key]; return this.at(key, a.damage) + a.ad * this.bonusAd; }
 
@@ -24,8 +26,8 @@ export class Hadal extends Champion {
     return d && t < d.T && !(this.stunned && d.name === 'attack') ? { name: d.name, t, T: d.T, hit: d.hit, ...more } : { name: this.stunned ? 'stunned' : 'idle', t: 0, T: 1, ...more };
   }
   startAttack(o) { super.startAttack(o); const a = this.atk; this.act('attack', a.endAt - a.start, a.hitAt - a.start); }
-  onAttackSwing(clip, lead) { const sweeps = this.fx.hadal('swing', this, lead); this.voice = sweeps ? this.world.audio.play('sweep', lead - 0.03) : this.world.audio.play('thrust', lead - 0.02); }
-  onAttackHit(t) { this.voice = null; this.fx.hadal('struck', this, t); this.world.audio.play('hit'); }
+  onAttackSwing(clip, lead) { const sweeps = this.fx.hadal('swing', this, lead); this.voice = sweeps ? this.audio.play('sweep', lead - 0.03) : this.audio.play('thrust', lead - 0.02); }
+  onAttackHit(t) { this.voice = null; this.fx.hadal('struck', this, t); this.audio.play('hit'); }
   /** The swing never lands: its sand and its sound go with it. */
   breakSwing() { this.broken = this.atk.start; this.hush(); }
   cancelWindup() { this.breakSwing(); super.cancelWindup(); if (this.doing?.name === 'attack') this.doing = null; }
@@ -46,14 +48,14 @@ export class Hadal extends Champion {
     this.cue(r, HOMEWARD, this.recallFor);
   }
   /** Starts every sound of a list whose run-up is due `t` seconds in. */
-  cue(r, list, t) { for (let k; r.next < list.length && t >= list[r.next][1] - this.def.sfx[k = list[r.next][0]].takes[0][1]; r.next++) r.live.push(this.world.audio.play(k, list[r.next][1] - t)); }
+  cue(r, list, t) { for (let k; r.next < list.length && t >= list[r.next][1] - this.def.sfx[k = list[r.next][0]].takes[0][1]; r.next++) r.live.push(this.audio.play(k, list[r.next][1] - t)); }
   /** The defeat's sounds, on the game's clock as well. Should he return before the end, what is playing fades and the rest never starts. */
   soundFall() {
     const r = this.farewell; if (!r) return; if (this.alive) { for (const s of r.live) s?.stop?.(0.2); this.farewell = null; return; }
     this.cue(r, FAREWELL, this.now - this.diedAt);
   }
   update(dt) { super.update(dt); this.soundFall(); }
-  onRecalled() { this.homeward = null; this.world.audio.play('land', 0.46); if (this.pet.lit) this.pet.join(); this.act('land', 1.2); this.fx.hadal('home', this); }
+  onRecalled() { this.homeward = null; this.audio.play('land', 0.46); if (this.pet.lit) this.pet.join(); this.act('land', 1.2); this.fx.hadal('home', this); }
 
   // ---- two halves ------------------------------------------------------------------------------------------------------
   /** No key waits for its second press. */
@@ -71,8 +73,8 @@ export class Hadal extends Champion {
   strike(t, n, label, half) {
     const w = this.world, b = D.both; if (half === ITS && t.isMinion) n *= J.minion; const dealt = w.damage(this, t, n, 'physical', label); if (dealt <= 0 || t.isMinion || t.isStructure || t.basicOnly) return dealt;
     const h = this.struck.get(t) ?? { dark: -9, light: -9 }, other = half === ITS ? HIS : ITS; this.struck.set(t, h); if (!t.alive) return dealt;
-    if (this.now - h[other] >= b.within) { if (this.now - h[half] >= b.within) this.world.audio.play('perch'); const at = h[half] = this.now; h[other] = -9; this.fx.hadal('half', this, t, half, b.within, () => this.struck.get(t) === h && h[half] === at && this.now - at < b.within); return dealt; }
-    h.dark = h.light = -9; const full = (b.damage + b.level * this.level + b.ad * this.bonusAd) * (1 + b.finish * (1 - t.hp / t.maxHp)), more = w.damage(this, t, full * (100 + t.armor) / (100 + t.armor * (1 - b.pierce)), 'physical', 'Both Halves'), was = this.hp; this.heal(b.heal + b.healLevel * this.level + b.healAd * this.bonusAd); if (w.record) w.record.healed += this.hp - was; this.sip += this.hp - was; w.log('both', { target: t.name }); this.fx.hadal('both', t, this); this.homing = [this.world.audio.play('wake'), this.world.audio.play('home', 0.83)]; return dealt + more;
+    if (this.now - h[other] >= b.within) { if (this.now - h[half] >= b.within) this.audio.play('perch'); const at = h[half] = this.now; h[other] = -9; this.fx.hadal('half', this, t, half, b.within, () => this.struck.get(t) === h && h[half] === at && this.now - at < b.within); return dealt; }
+    h.dark = h.light = -9; const full = (b.damage + b.level * this.level + b.ad * this.bonusAd) * (1 + b.finish * (1 - t.hp / t.maxHp)), more = w.damage(this, t, full * (100 + t.armor) / (100 + t.armor * (1 - b.pierce)), 'physical', 'Both Halves'), was = this.hp; this.heal(b.heal + b.healLevel * this.level + b.healAd * this.bonusAd); if (w.record?.me === this) w.record.healed += this.hp - was; this.sip += this.hp - was; w.log('both', { target: t.name }); this.fx.hadal('both', t, this); this.homing = [this.audio.play('wake'), this.audio.play('home', 0.83)]; return dealt + more;
   }
   struck = new Map();
 
@@ -84,24 +86,24 @@ export class Hadal extends Champion {
 
   // ---- Q, Thrust. Lance Thrust: he stabs along a line ------------------------------------------------------------------
   *lance({ dir }) {
-    const q = D.Q, w = this.world; this.open('Q'); this.face(dir); this.act('stab', 0.94, q.windup); this.fx.hadal('charge', this, q.windup); this.voice = w.audio.play('gather', q.windup); yield* this.wait(q.windup); this.voice = null; w.audio.play('strike');
-    const from = { ...this.pos }, to = along(from, dir, q.length), n = this.power('Q'); this.fx.hadal('thrust', from, to, q.width); const hit = w.onSegment(this, from, to, q.width); if (hit.length) w.audio.play('pierce'); for (const t of hit) this.strike(t, n, 'Lance Thrust', HIS); yield* this.wait(q.rest);
+    const q = D.Q, w = this.world; this.open('Q'); this.face(dir); this.act('stab', 0.94, q.windup); this.fx.hadal('charge', this, q.windup); this.voice = this.audio.play('gather', q.windup); yield* this.wait(q.windup); this.voice = null; this.audio.play('strike');
+    const from = { ...this.pos }, to = along(from, dir, q.length), n = this.power('Q'); this.fx.hadal('thrust', from, to, q.width); const hit = w.onSegment(this, from, to, q.width); if (hit.length) this.audio.play('pierce'); for (const t of hit) this.strike(t, n, 'Lance Thrust', HIS); yield* this.wait(q.rest);
   }
   // Light Lance: the jelly shoots to the cursor like a thrown lance, and stays there. This is how it is moved.
   lightLance({ dir, dist: far }) {
-    const q = D.Q.light, w = this.world, j = this.pet, to = w.arena.nearestOpen(along(this.pos, dir, Math.min(far, q.range))), n = this.power('Q', ITS), struck = new Set(), speed = Math.max(q.speed, dist(j.pos, to) / q.longest); this.command('Q', 'lance', to); this.fx.hadal('sent', j, to, q.width, speed); w.audio.play('ray');
-    j.send(to, speed, (a, b) => { for (const t of w.onSegment(this, a, b, q.width)) if (!struck.has(t)) { if (!struck.size || t.isChampion) w.audio.play('touch'); struck.add(t); this.strike(t, n, 'Light Lance', ITS); } });   // one crack for a whole wave of minions
+    const q = D.Q.light, w = this.world, j = this.pet, to = w.arena.nearestOpen(along(this.pos, dir, Math.min(far, q.range))), n = this.power('Q', ITS), struck = new Set(), speed = Math.max(q.speed, dist(j.pos, to) / q.longest); this.command('Q', 'lance', to); this.fx.hadal('sent', j, to, q.width, speed); this.audio.play('ray');
+    j.send(to, speed, (a, b) => { for (const t of w.onSegment(this, a, b, q.width)) if (!struck.has(t)) { if (!struck.size || t.isChampion) this.audio.play('touch'); struck.add(t); this.strike(t, n, 'Light Lance', ITS); } });   // one crack for a whole wave of minions
   }
 
   // ---- W, Burst. Black Sand: ink kicked out of the ground. It stays and slows ----------------------------------------------------------------
   *sand({ dir }) {
-    const e = D.W, w = this.world; this.open('W'); this.face(dir); this.act('sand', 1.14); this.voice = w.audio.play('scoop', e.windup); yield* this.wait(e.windup); this.voice = null; w.audio.play('throw');
+    const e = D.W, w = this.world; this.open('W'); this.face(dir); this.act('sand', 1.14); this.voice = this.audio.play('scoop', e.windup); yield* this.wait(e.windup); this.voice = null; this.audio.play('throw');
     const from = { ...this.pos }, n = this.power('W'), slow = this.at('W', e.slow), struck = new Set(), dries = this.now + e.stays, p = { pos: { ...from }, gone: 0, dead: false, update: dt => {   // the ink runs on by itself, then lies there
       const a = p.gone, b = p.gone = Math.min(e.length, a + e.speed * dt); p.pos = along(from, dir, b); p.dead = this.now >= dries - 1e-9;
       for (const t of w.enemies(this)) {
         const x = t.pos.x - from.x, z = t.pos.z - from.z, ahead = x * dir.x + z * dir.z, off = Math.abs(x * dir.z - z * dir.x), wide = e.width[0] + (e.width[1] - e.width[0]) * clamp(ahead / e.length, 0, 1);
         if (ahead < -t.radius || ahead > b + t.radius || off > wide + t.radius) continue;
-        if (!struck.has(t) && a < e.length && ahead >= a - t.radius) { if (!struck.size || t.isChampion) w.audio.play('catch'); struck.add(t); this.strike(t, n, 'Black Sand', HIS); }   // only the wave itself hurts
+        if (!struck.has(t) && a < e.length && ahead >= a - t.radius) { if (!struck.size || t.isChampion) this.audio.play('catch'); struck.add(t); this.strike(t, n, 'Black Sand', HIS); }   // only the wave itself hurts
         if (t.alive) { if (t.pace === 1) { this.world.log('slow', { target: t.name, by: slow, s: e.cling }); this.fx.hadal('mired', t); } t.slow(slow, e.cling, true); }
       }
     } };
@@ -109,30 +111,30 @@ export class Hadal extends Champion {
   }
   // Bright Sand: the jelly swells, then bursts all round it.
   brightSand() {
-    const e = D.W.light, j = this.pet; this.command('W', 'burst'); this.fx.hadal('swell', j, J.radius, e.swell); const voice = this.world.audio.play('swell', e.swell);
-    this.soon(e.swell, () => { const blind = this.at('W', e.blind); this.fx.hadal('bright', j, J.radius); this.world.audio.play('burst'); for (const t of this.world.inRadius(this, j.pos, J.radius)) { this.strike(t, this.power('W', ITS), 'Bright Sand', ITS); if (t.alive) { t.blind(blind); this.fx.hadal('blinded', t, blind, true); } } }, voice);
+    const e = D.W.light, j = this.pet; this.command('W', 'burst'); this.fx.hadal('swell', j, J.radius, e.swell); const voice = this.audio.play('swell', e.swell);
+    this.soon(e.swell, () => { const blind = this.at('W', e.blind); this.fx.hadal('bright', j, J.radius); this.audio.play('burst'); for (const t of this.world.inRadius(this, j.pos, J.radius)) { this.strike(t, this.power('W', ITS), 'Bright Sand', ITS); if (t.alive) { t.blind(blind); this.fx.hadal('blinded', t, blind, true); } } }, voice);
   }
 
   // ---- E, Spin. Riptide: a short spiral dash ---------------------------------------------------------------------------
   *riptide({ dir }) {
     const q = D.E, w = this.world, from = { ...this.pos }, far = w.arena.sweep(from, dir, q.length, 45), to = along(from, dir, far), T = Math.max(0.12, far / q.speed), n = this.power('E'), struck = new Set();
-    this.open('E'); this.face(dir); this.act('riptide', T + 0.81, T); this.rush = { from: this.now, T }; this.slipUntil = this.now + T + 0.1; w.log('riptide'); this.fx.hadal('riptide', this, from, to, T, q.width); this.voice = w.audio.play('dash');
-    yield* this.dash(to, { duration: T, onStep: (a, b) => { for (const t of w.onSegment(this, a, b, q.width)) if (!struck.has(t)) { if (!struck.size || t.isChampion) w.audio.play('pass'); struck.add(t); this.strike(t, n, 'Riptide', HIS); } } });
+    this.open('E'); this.face(dir); this.act('riptide', T + 0.81, T); this.rush = { from: this.now, T }; this.slipUntil = this.now + T + 0.1; w.log('riptide'); this.fx.hadal('riptide', this, from, to, T, q.width); this.voice = this.audio.play('dash');
+    yield* this.dash(to, { duration: T, onStep: (a, b) => { for (const t of w.onSegment(this, a, b, q.width)) if (!struck.has(t)) { if (!struck.size || t.isChampion) this.audio.play('pass'); struck.add(t); this.strike(t, n, 'Riptide', HIS); } } });
     this.rush = null; this.voice = null;
   }
   // Undertow: the jelly spins, and the current drags everyone close toward it.
   undertow() {
-    const e = D.E.light, j = this.pet; this.command('E', 'spin'); this.fx.hadal('undertow', j, J.radius, e.swell, e.pullFor, e.pull); const voice = this.world.audio.play('wind', e.swell);
-    this.soon(e.swell, () => { this.world.audio.play('drag'); for (const t of this.world.inRadius(this, j.pos, J.radius)) { this.strike(t, this.power('E', ITS), 'Undertow', ITS); const d = dirTo(t.pos, j.pos); if (t.alive && d) t.push(d, Math.min(e.pull, dist(t.pos, j.pos)), e.pullFor); } }, voice);
+    const e = D.E.light, j = this.pet; this.command('E', 'spin'); this.fx.hadal('undertow', j, J.radius, e.swell, e.pullFor, e.pull); const voice = this.audio.play('wind', e.swell);
+    this.soon(e.swell, () => { this.audio.play('drag'); for (const t of this.world.inRadius(this, j.pos, J.radius)) { this.strike(t, this.power('E', ITS), 'Undertow', ITS); const d = dirTo(t.pos, j.pos); if (t.alive && d) t.push(d, Math.min(e.pull, dist(t.pos, j.pos)), e.pullFor); } }, voice);
   }
 
   // ---- R, Pressure. Crushing Depth: he is with the jelly at once, its light goes out, the deep sea comes down ------------
   *plunge() {
-    const r = D.R, w = this.world, j = this.pet; this.act('dive', r.windup + 0.05); this.fx.hadal('gather', this, r.windup, r.radius); this.voice = w.audio.play('dive', r.windup - 0.02); yield* this.wait(r.windup); this.voice = null;
+    const r = D.R, w = this.world, j = this.pet; this.act('dive', r.windup + 0.05); this.fx.hadal('gather', this, r.windup, r.radius); this.voice = this.audio.play('dive', r.windup - 0.02); yield* this.wait(r.windup); this.voice = null;
     const from = { ...this.pos }; let at = { ...this.pos };
     if (j.lit) { j.hush(); j.swim = null; at = { ...j.pos }; const back = dirTo(j.pos, from) ?? { x: 0, z: 1 }; Object.assign(this.pos, w.arena.nearestOpen(along(j.pos, back, Math.min(J.beside, dist(from, j.pos))))); this.face(dirTo(from, j.pos) ?? { x: 0, z: -1 }); this.look = { x: this.yaw, v: 0 }; this.slipUntil = this.now + 0.4; w.log('blink', { far: dist(from, this.pos) }); this.fx.hadal('blink', this, from, { ...this.pos }); }
     this.addShield(this.at('R', r.shield) + r.shieldAd * this.bonusAd, r.shieldFor); this.fx.hadal('shield', this, r.shieldFor); this.act('rise', 0.95);
-    this.zone = { team: this.team, owner: this, pos: at, r: r.radius, sight: r.sight, from: this.now, until: this.now + r.lasts, next: this.now + r.tick, beats: 0, shut: null, sounds: [w.audio.play('rise')] }; w.shrouds.push(this.zone); w.log('deep'); this.fx.hadal('zone', this.zone, r.lasts, r.tick, Math.round(r.lasts / r.tick), r.light.swell); this.weigh(); yield* this.wait(r.rest);
+    this.zone = { team: this.team, owner: this, pos: at, r: r.radius, sight: r.sight, from: this.now, until: this.now + r.lasts, next: this.now + r.tick, beats: 0, shut: null, sounds: [this.audio.play('rise')] }; w.shrouds.push(this.zone); w.log('deep'); this.fx.hadal('zone', this.zone, r.lasts, r.tick, Math.round(r.lasts / r.tick), r.light.swell); this.weigh(); yield* this.wait(r.rest);
   }
   weigh() { const r = D.R, z = this.zone; for (const t of this.world.inRadius(this, z.pos, z.r)) t.slow(r.slow, r.tick + 0.1, true); }
   /** All of it, for one who stays the whole time. */
@@ -140,12 +142,12 @@ export class Hadal extends Champion {
   /** Twice a second, and harder every time: the first beat is a sixth of the last. */
   crush() {
     const r = D.R, z = this.zone, n = Math.round(r.lasts / r.tick), beats = n * (n + 1) / 2;
-    if (z.shut !== null) { if (this.now >= z.shut - 1e-9) { this.world.audio.play('shut'); let left = 0; for (let i = z.beats + 1; i <= n; i++) left += i; for (const t of this.world.inRadius(this, z.pos, z.r)) this.strike(t, this.crushing * left / beats * r.light.share, 'Implosion', ITS); z.until = this.now; } }
-    else if (this.now >= z.next - 1e-9 && z.beats < n) { z.next += r.tick; z.beats++; z.sounds.push(this.world.audio.play('beat' + z.beats)); for (const t of this.world.inRadius(this, z.pos, z.r)) this.strike(t, this.crushing * z.beats / beats, 'Crush', HIS); if (z.beats < n) this.weigh(); }
+    if (z.shut !== null) { if (this.now >= z.shut - 1e-9) { this.audio.play('shut'); let left = 0; for (let i = z.beats + 1; i <= n; i++) left += i; for (const t of this.world.inRadius(this, z.pos, z.r)) this.strike(t, this.crushing * left / beats * r.light.share, 'Implosion', ITS); z.until = this.now; } }
+    else if (this.now >= z.next - 1e-9 && z.beats < n) { z.next += r.tick; z.beats++; z.sounds.push(this.audio.play('beat' + z.beats)); for (const t of this.world.inRadius(this, z.pos, z.r)) this.strike(t, this.crushing * z.beats / beats, 'Crush', HIS); if (z.beats < n) this.weigh(); }
     if (this.now >= z.until) { this.zone = null; if (this.pet.lit && z.shut === null) this.fx.hadal('relit', this.pet); }
   }
   // Implosion: the jelly clenches, and the same sea snaps shut.
-  implode() { const z = this.zone; this.command('R', 'clench'); z.shut = this.now + D.R.light.swell; z.until = Math.max(z.until, z.shut); this.fx.hadal('implode', z, D.R.light.swell); z.sounds.push(this.world.audio.play('clench', D.R.light.swell)); }
+  implode() { const z = this.zone; this.command('R', 'clench'); z.shut = this.now + D.R.light.swell; z.until = Math.max(z.until, z.shut); this.fx.hadal('implode', z, D.R.light.swell); z.sounds.push(this.audio.play('clench', D.R.light.swell)); }
 
   /** What the computer does with him: strike, send the light after it, let it answer when the foe is close to it. */
   plan(foe, mood) {
@@ -177,6 +179,7 @@ export default {
     lastPulse: { takes: [['Last_pulse.wav', 0.22, -1]], db: -1 }, lastLance: { takes: [['Last_lance.wav', 0.012, -1]], db: -10 }, lastDown: { takes: [['Last_down.wav', 0.02, -1]], db: -5 }, lastLight: { takes: [['Last_light.wav', 0.5, -1]], db: -11 }, ...Object.fromEntries([-8, -11, -14].map((db, i) => [`lastBeat${i + 1}`, { takes: [[`Last_beat_${i + 1}.wav`, 0.05, -1]], db }])), lastSand: { takes: [['Last_sand.wav', 0.75, -1]], db: -6 },
     perch: { takes: [['Little_perch.wav', 0.05, -1]], db: -13, soft: true }, wake: { takes: [['Little_wake.wav', 0.05, -1]], db: -12, soft: true }, home: { takes: [['Little_home.wav', 0.05, -1]], db: -11, soft: true },
   },
+  controls: [['Q W E R', 'Hadal casts, toward the cursor'], ['Same key again', `Within ${D.window} s his heart-jelly answers from where it floats. Q sends it to the cursor, W blinds and E pulls in everyone close to it. R, after a second: the storm snaps shut`]],
   passive: { name: 'Both Halves', text: `Every key has two halves: press it and Hadal casts, press it again within ${D.window} s and his heart-jelly answers from where it floats. An enemy champion struck by one of his halves and one of the jelly's takes extra damage, more the less health they have left, and Hadal is healed. The jelly stays where it was sent and swims back when he is too far away. Four basic attacks from an enemy champion put out its light for ${J.dark} s; until then he has only his own halves.`,
     stacks: c => c.waiting.length, max: 4, timer: c => c.alive && c.pet && !c.pet.lit ? Math.max(0, c.pet.relightAt - c.now) : 0, say: c => c.waiting.length ? `Jelly waits: ${c.waiting.join(' ')}` : 'Both Halves' },
   abilities: {

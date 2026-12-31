@@ -23,6 +23,11 @@ How it must look, move and sound: `docs/CHAMPION_STANDARDS.md`. Below is only th
 3. When the model exists: export a GLB, set `model: { url, scale }`. Clips the engine plays by name: idle, walk, recall, plus those in `attack`. Optional: `halt: { clip, hold, after }` (end of a run), `recall: { turn }` (the cocoon and passing day of `view/skyrecall.js`, made for Kit's clip), `lean` in radians (tips into turns), `bend: { front, back }` (bones that curve into a turn, share each).
 4. Its defeat: `defeat` (timed to clips, as Borea has) or `falls: '<name>'` (a name in `FALLS`, `view/fx.js`, as the Guardian has). Without either it gets the plain one: dust, a few stones, a light that goes out.
 
+## Opponents and the Controls panel
+- Who the computer can play: `OPPONENTS` in `src/champions/index.js`, the first is the default. The choice is saved as `lab.foe`.
+- A playable champion as the opponent plays its own sounds through `this.audio` (never `world.audio`): the page gives it an `outlet` (`worldsound.js`), so they come from where it stands, under names with `foe.` in front, and never replace the player's. Borea does not do this yet, so Borea is not in the list.
+- What the Controls panel says about Q W E R: `controls` in the champion's `index.js`, a list of [key, text]. Without it: "Abilities, toward the cursor".
+
 ## Exporting Kit
 `blender.exe -b kit_champion_lowpoly.blend --python scripts/export_web_glb.py` writes `web/public/champions/kit/kit.glb` and
 `export/web_glb_check.json` (triangles, bones, clip lengths against the source). It never saves the .blend. Takes about 5 minutes; `-- --out <file>.glb` writes to a test place first. Check a model in the real game with `node scripts/game_shots.mjs --glb <file>.glb` (pictures), `--film` (moves), `--perf` (speed).
@@ -53,7 +58,7 @@ yolowen may be playing in the front Browser tab: run checks in your own backgrou
 - Every spell has the 0.35 s press buffer that only Q had. New: walking around obstacles, attack-move, stop, camera unlock.
 
 ## Not built yet
-Real items (the shop has three simple goods), more opponents.
+Real items (the shop has three simple goods), Borea as an opponent.
 
 ## Unreal
 2026-12-21: yolowen approved the cleanup. Both MobaArena projects, MyProject, UnrealPluginsParked and Unreal's local cache went to the Windows Recycle Bin.

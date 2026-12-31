@@ -5,6 +5,11 @@ The Guardian's body already broke into its stones; Borea's feathers and light la
 "Start over" in a match left 19 shapes behind each time, plus 3 pictures (Borea) or 6 (Hadal). Feathers of Borea's E that lay on the ground also stayed for good and kept the glow running. Six restarts in the middle of a fight, Borea: shapes 171 to 325 before, 168 level now; pictures 22 to 40 before, 22 level now. Hadal now: 161 and 30, level.
 New `web/src/view/release.js`, `web/test/view.test.js` (4 tests), `scripts/restart_memory_scene.js`.
 
+## 2026-12-31 - Hadal can be the opponent, and the Controls panel fits the champion (made on GitHub, not yet tried by yolowen)
+Panel: "Opponent" picks the Stone Guardian (default) or Hadal; the old "Opponent" (Gentle, Fair, Fierce) is now "Difficulty". `OPPONENTS` and `abilityHelp` in `web/src/champions/index.js`, notes in `docs/WEB.md`.
+As the opponent Hadal is heard from where he stands (`outlet`), the light under his jelly no longer shows while he hides, and what he heals is not counted as the player's. Numbers, animations, effects and sound files unchanged.
+Checked: 148 rules tests, build, matches in a browser without console errors. Computer (Fair) as Borea against Hadal, 5 whole matches: Hadal won 3. `rival.js` needed no change.
+
 ## 2026-12-31 - Hadal: sounds for the defeat in the game (yolowen: "The lamp goes out"; asked how it sounds in play: "Sounds good")
 Eight sounds `Last_*.wav`, the same files as on the page. They start one by one on the game's clock (`FAREWELL`, `soundFall()`, shared `cue()` with the recall in Hadal's `index.js`), so that they stay with the picture and stop if he returns before the end.
 Checked: 143 rules tests; `hadal_sound_check.js`, 48 of 48 files, every moment of the defeat within 0.01 s, also out of R and the recall; no errors. With this every move of Hadal's has a sound. On GitHub since the same day (yolowen: "Update GitHub").
