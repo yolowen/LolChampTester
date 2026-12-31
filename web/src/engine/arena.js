@@ -8,7 +8,9 @@ function wallGrid(def) {
   if (GRIDS.has(def)) return GRIDS.get(def); const b = def.bounds, x0 = b.minX - 200, z0 = b.minZ - 200, nx = Math.ceil((b.maxX - x0 + 200) / STEP) + 1, nz = Math.ceil((b.maxZ - z0 + 200) / STEP) + 1, v = new Float32Array(nx * nz), edge = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) v[j * nx + i] = def.field(x0 + i * STEP, z0 + j * STEP).wall;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = v[j * nx + i]; for (const [k, di, dj] of [[i + 1 < nx, 1, 0], [j + 1 < nz, 0, 1]]) { if (!k) continue; const c = v[(j + dj) * nx + i + di]; if (a <= 0 !== c <= 0) { const t = a / (a - c); edge.push(i + di * t, j + dj * t); } } }
-  const d = new Float32Array(v.length); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let m = 1e9; for (let k = 0; k < edge.length; k += 2) { const dx = edge[k] - i, dz = edge[k + 1] - j, q = dx * dx + dz * dz; if (q < m) m = q; } d[j * nx + i] = Math.sqrt(m) * STEP * (v[j * nx + i] > 0 ? 1 : -1); }
+  // nearest edge point: look in rows of edges close by first, and stop once a farther row cannot hold a nearer one
+  const rows = Array.from({ length: nz + 1 }, () => []); for (let k = 0; k < edge.length; k += 2) rows[Math.floor(edge[k + 1])].push(edge[k], edge[k + 1]);
+  const d = new Float32Array(v.length); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let m = 1e9; for (let o = 0; o <= nz && (o < 2 || (o - 1) * (o - 1) < m); o++) for (const row of o ? [rows[j - o], rows[j + o]] : [rows[j]]) if (row) for (let k = 0; k < row.length; k += 2) { const dx = row[k] - i, dz = row[k + 1] - j, q = dx * dx + dz * dz; if (q < m) m = q; } d[j * nx + i] = Math.sqrt(m) * STEP * (v[j * nx + i] > 0 ? 1 : -1); }
   const at = (x, z) => { const u = Math.min(nx - 1.001, Math.max(0, (x - x0) / STEP)), w = Math.min(nz - 1.001, Math.max(0, (z - z0) / STEP)), i = Math.floor(u), j = Math.floor(w), f = u - i, g = w - j, k = j * nx + i; return (d[k] * (1 - f) + d[k + 1] * f) * (1 - g) + (d[k + nx] * (1 - f) + d[k + nx + 1] * f) * g; };
   GRIDS.set(def, at); return at;
 }

@@ -7,7 +7,7 @@ const group = (...m) => { const g = new THREE.Group(); g.add(...m); return g; };
 
 function ring(fx, at, r0, r1, a, life, width = 0.16) {
   const m = fx.glow.ribbon(circle(), width, { a, shape: [0.001, 0.001], flat: true, closed: true }); m.position.set(at.x, 6, at.z);
-  fx.shine(m, life, k => { const r = r0 + (r1 - r0) * out(k); m.scale.set(r, 1, r); m.show(-0.01, 1.01, r1 > r0 ? 1 - k : 0.25 + 0.75 * k); });
+  fx.shine(m, life, k => { const r = r0 + (r1 - r0) * out(k); m.scale.set(r, 1, r); m.show(-1, 1.01, r1 > r0 ? 1 - k : 0.25 + 0.75 * k); });
 }
 
 export function brace(fx, u, T) {   // light is pulled in from all round and the wings catch fire

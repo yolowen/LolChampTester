@@ -27,13 +27,15 @@ import numpy as np
 from mathutils import Matrix, Euler, Quaternion, Vector
 
 RIG = "KitChampionRig"
-CLIPS = {"idle": 120, "idle2": 75, "walk": 41, "fly": 49, "fly_move": 37, "takeoff": 36, "land": 30, "halt": 23, "attack": 21, "recall": 240, "spawn": 40,
+CLIPS = {"idle": 120, "idle2": 75, "walk": 41, "fly": 49, "fly_move": 37, "takeoff": 41, "land": 30, "halt": 23, "attack": 21, "recall": 240, "spawn": 40,
          # ability clips (pass 4): UE sequence length = (N-1)/30 s; loops close on frame 1
          "tailflip": 15, "climb": 11, "dive": 10, "slam": 16, "brace": 10, "dash": 13, "dash_end": 17, "cast": 13, "cast_air": 13, "hit": 10,
          # Q Mantle and E Feather Fan (pass 8): pounce ends on mantle f1 (the hit), *_air versions start / end on fly f1
          "pounce": 8, "pounce_air": 8, "mantle": 25, "mantle_air": 22, "fan": 21, "fan_air": 21,
          # W Updraft (pass 12): the push lands on f7 = 0.20 s; from idle f1 or fly f1, both end on fly f1
          "updraft": 40, "updraft_air": 32,
+         # Kit's defeat (pass 13): the body meets the ground on f25 = 0.80 s (defeat) or f19 = 0.60 s (defeat_air); both end lying still in the same pose
+         "defeat": 66, "defeat_air": 60,
          # chained basic attacks (pass 5): start/end on ready() / fly_ready(); HIT frame = HIT[name]
          "attack1": 45, "attack2": 45, "attack3": 45, "attack_air1": 29, "attack_air2": 29, "stance": 61}
 HIT = {"attack": 10, "attack1": 10, "attack2": 10, "attack3": 10, "attack_air1": 7, "attack_air2": 7}
@@ -442,7 +444,7 @@ class Anim:
 
     LAUNCH = 7                # takeoff: last frame of the crouch = 0.20 s; the game starts its own hover rise and the dust burst there
 
-    def takeoff(self, f):
+    def _takeoff6(self, f):
         """pass 6: f1-7 slams into a deep crouch while the wings snap open and up overhead; f7-12 explodes upward on ONE huge down-stroke, body reared,
         stretched; f12-20 hangs above hover height with wings and claws thrown wide; second beat f20-27, settles onto fly f1 by f36"""
         Pi, Pf = self.idle(0.0), self._fly5(0.0); N = CLIPS["takeoff"]
@@ -1414,31 +1416,59 @@ class Anim:
         return self.through(f, [(1, stoop), (6, s6), (9, flare), (12, self.land(8))])
 
     def recall(self, f):
-        """8 s: crouches and wraps itself in its wings (f1-26), rises still wrapped (f26-58), bursts open (f64), then beats ever faster while climbing;
-        f226 gathers, f240 shoots up long and thin (the game moves Kit home on that frame)"""
+        """8 s (pass 14, yolowen: a cocoon and the day-night cycle in one). f13 opens its wings to the dawn; f28 crouches; f40 wrapped; f50 curled into a ball (the game closes the
+        cocoon round it at 1.5 s, so the wings may shrink); f50-172 hangs inside, breathes, pushes three times against the shell; f179 pulls itself together; f186 = 6.17 s BURSTS out,
+        wings at full span; two slow royal beats; f231 gathers, f240 shoots up (the game moves Kit home on that frame)"""
         Pi = self.idle(0.0); b = self._grave
         if f <= 1: return Pi
         L = lambda P, k: self._limbs(P, ((-30 * k, 16 * k, 0), (-44 * k, 0, 0), (10 * k, 0, 0)), ((48 * k, 8 * k, 0), (26 * k, 0, 0), (52 * k, 0, 0)), 1.0 + 0.03 * k)
-        crouch = b((0, 0.04, -0.10), 0, (1.12, 0.92, 0.90), spine=6, chest=4, neck=10, neck1=8, head=20, tail=(-4, 4, 12, 16, 16), crest=12, wing=(-42, 0, 40), phi=(0, 6, 4), ws=1.16)
-        wrap = b((0, 0.04, -0.06), -2, (1.06, 0.92, 0.98), spine=7, chest=5, neck=12, neck1=10, head=26, tail=(-6, 2, 12, 18, 18), crest=14, wing=(-40, 0, 66), phi=(-6, -34, -26), ws=1.20)
-        crouch, wrap = L(crouch, 1.0), L(wrap, 1.0)          # the airborne legs are already tucked when the paws let go
-        rise = L(b((0, 0.02, 0.62), -10, (0.94, 0.94, 1.10), spine=10, chest=8, neck=10, neck1=10, head=26, tail=(4, 12, 18, 18, 14), crest=12, wing=(-42, 0, 66), phi=(-6, -34, -26), ws=1.22), 1)
-        burst = L(b((0, -0.04, 0.86), -26, (0.90, 1.0, 1.16), spine=-6, chest=-10, neck=14, neck1=6, head=4, tail=(-10, -6, 0, 6, 8), crest=-16, wing=(-46, 0, 18), phi=(4, 6, 10), twist=8, ws=1.46), 1)
-        hang = L(b((0, 0, 0.74), -20, spine=-2, chest=-4, neck=12, neck1=8, head=8, tail=(2, 6, 8, 8, 6), crest=-6, wing=(-42, 0, 8), phi=(3, 6, 6), ws=1.32), 1)
-        high = L(b((0, 0, 1.10), -22, spine=-2, chest=-4, neck=12, neck1=8, head=8, tail=(2, 6, 8, 8, 6), crest=-8, wing=(-42, 0, 10), phi=(3, 6, 6), ws=1.38), 1)
-        gather = L(b((0, 0.06, 0.86), -8, (1.14, 0.94, 0.84), spine=8, chest=6, neck=10, neck1=8, head=20, tail=(8, 14, 16, 14, 10), crest=10, wing=(-40, 0, 30), phi=(8, 24, 14), ws=1.30), 1)
-        gone = L(b((0, 0, 2.6), -52, (0.72, 0.80, 1.34), spine=-4, chest=-6, neck=4, neck1=2, head=0, tail=(-8, -4, 0, 2, 2), crest=-24, wing=(-20, 0, -40), phi=(0, -10, -8), fold=0.4, ws=1.10), 1)
-        P = self.through(f, [(1, Pi), (12, crouch), (26, wrap), (32, wrap), (56, rise), (64, burst), (78, hang), (215, high), (228, gather), (232, gather), (240, gone)])
-        a = seg(f, 70, 90) * (1 - seg(f, 212, 226)); u = max(0.0, f - 70) / 30.0; ph = TAU * (0.7 * u + 0.09 * u * u); s_ = math.sin(ph); c = math.cos(ph)          # 0.7 beats/s at first, about 1.6 at the end
-        P.W["phiF"] += 24 * a * c; P.W["phiH"] += 15 * a * math.cos(ph - 0.7); P.W["twist"] += 8 * a * s_; P.add("wing_L", 0, 0, 10 * a * s_); P.add("wing_R", 0, 0, -10 * a * s_)
-        P.hips = (P.hips[0], P.hips[1], P.hips[2] - 0.12 * a * math.cos(ph - 0.6)); k = 0.012 * a * s_; P.S = (P.S[0] - k, P.S[1], P.S[2] + 1.4 * k)
-        for i, tn in enumerate(TAIL): P.add(tn, 6 * a * math.sin(ph - 0.8 - 0.6 * i), 0, 4 * a * math.sin(0.5 * ph - 0.6 * i))
-        if f < 49:
-            P.sq = True; e = min(1.0, (f - 1) / 5.0); free = P.copy(); w = 1 - seg(f, 37, 49); q = Pose()
+        T = lambda P: self._limbs(P, ((-52, 10, 0), (-78, 0, 0), (-10, 0, 0)), ((-34, 6, 0), (44, 0, 0), (10, 0, 0)), 1.0)          # legs drawn up against the belly
+        greet = b((0, 0.10, 0.06), -9, spine=-4, chest=-9, neck=-2, neck1=-2, head=-16, tail=(8, 10, 10, 6, 2), crest=-14, wing=(-40, 0, 4), phi=(6, 14, 8), twist=-6, ws=1.50)
+        crouch = b((0, 0.04, -0.10), 0, (1.08, 0.94, 0.92), spine=6, chest=4, neck=10, neck1=8, head=20, tail=(-4, 4, 12, 16, 16), crest=12, wing=(-42, 0, 40), phi=(0, 6, 4), ws=1.10)
+        wrap = b((0, 0.06, -0.06), -4, (1.04, 0.94, 0.98), spine=9, chest=7, neck=16, neck1=12, head=34, tail=(-16, -14, -4, 0, 6), tailyaw=(10, 18, 22, 22, 18), crest=16, wing=(-38, 0, 74), phi=(-8, -44, -34), ws=0.50)
+        ball = lambda z, k=0.0, r=0.0: T(b((0, -0.22, z + 0.12), -26 - 6 * k, roll=r, spine=14 - 12 * k, chest=12 - 10 * k, neck=18 - 9 * k, neck1=16 - 6 * k, head=40 - 14 * k, headroll=1.5 * r, tail=(2, 6, 10, 10, 8), tailyaw=(30, 38, 44, 44, 40), crest=18,
+                                           wing=(-34 + 6 * k, 0, 78 - 26 * k), phi=(-10 + 14 * k, -46 + 26 * k, -38 + 20 * k), ws=0.02 + 0.06 * k))
+        tight = T(b((0, -0.20, 0.52), -18, (1.10, 0.96, 0.88), spine=18, chest=16, neck=22, neck1=20, head=46, tail=(2, 6, 10, 10, 8), tailyaw=(34, 42, 46, 46, 42), crest=22, wing=(-34, 0, 84), phi=(-10, -50, -42), ws=0.02))
+        burst = self._limbs(b((0, 0.04, 1.10), -46, (0.92, 1.0, 1.14), spine=-10, chest=-16, neck=6, neck1=2, head=-8, tail=(-14, -10, 0, 8, 12), crest=-22, wing=(-66, 0, -6), phi=(4, 8, 4), twist=0, ws=2.02), ((-58, 34, 0), (-20, 0, 0), (-18, 0, 0)), ((44, 14, 0), (14, 0, 0), (56, 0, 0)), 1.08)
+        hang = L(b((0, 0.10, 1.02), -42, spine=-6, chest=-8, neck=16, neck1=11, head=10, tail=(-6, -2, 4, 6, 6), crest=-8, wing=(-74, 0, -2), phi=(2, -2, -4), ws=1.86), 1)
+        high = L(b((0, 0.08, 1.36), -42, spine=-6, chest=-8, neck=16, neck1=11, head=6, tail=(-6, -2, 4, 6, 6), crest=-10, wing=(-74, 0, 0), phi=(2, -2, -4), ws=1.90), 1)
+        gather = L(b((0, 0.06, 1.02), -10, (1.12, 0.94, 0.86), spine=9, chest=7, neck=10, neck1=8, head=12, tail=(8, 14, 16, 14, 10), crest=10, wing=(-38, 0, 26), phi=(10, 34, 20), ws=1.60), 1)
+        gone = L(b((0, 0, 5.4), -66, (0.60, 0.70, 1.50), spine=-4, chest=-6, neck=2, neck1=0, head=-10, tail=(-8, -4, 0, 2, 2), crest=-24, wing=(-16, 0, -46), phi=(0, -14, -10), fold=0.4, ws=1.0), 1)
+        P = self.through(f, [(1, Pi), (13, greet), (18, greet), (27, crouch), (38, wrap), (46, ball(0.14)), (90, ball(0.44)), (97, ball(0.47, 1.0, 5)), (106, ball(0.46)), (124, ball(0.48)), (130, ball(0.50, 1.2, -7)), (138, ball(0.47)),
+                             (150, ball(0.48)), (155, ball(0.52, 1.4, 6)), (161, ball(0.48)), (166, ball(0.54, 1.5, -6)), (172, ball(0.48)), (183, tight), (188, burst), (199, hang), (222, high), (231, gather), (233, gather), (240, gone)])
+        a = seg(f, 50, 66) * (1 - seg(f, 168, 180)); y = math.sin(TAU * f / 58.0); P.hips = (P.hips[0], P.hips[1], P.hips[2] + 0.035 * a * y); P.add("chest", -2.5 * a * y); P.add("hips", 0, 2.5 * a * math.sin(TAU * f / 83.0))          # breathing, a slow swing on its thread
+        t = seg(f, 168, 178) * (1 - seg(f, 182, 186)) * math.sin(TAU * f / 3.3); P.add("hips", 0, 4 * t, 0); P.add("head", 0, 0, 4 * t)                                                                      # the strain before it breaks
+        a = seg(f, 188, 199) * (1 - seg(f, 220, 230)); ph = TAU * (f - 191) / 19.0; c = math.cos(ph); s_ = math.sin(ph)
+        P.W["phiF"] += 17 * a * c; P.W["phiH"] += 11 * a * math.cos(ph - 0.7); P.W["twist"] += 7 * a * s_; P.add("wing_L", 0, 0, 9 * a * s_); P.add("wing_R", 0, 0, -9 * a * s_); P.hips = (P.hips[0], P.hips[1], P.hips[2] - 0.10 * a * math.cos(ph - 0.6))
+        for i, tn in enumerate(TAIL): P.add(tn, 6 * a * math.sin(ph - 0.8 - 0.6 * i), 0, 5 * a * math.sin(0.5 * ph - 0.6 * i))
+        if f < 48:
+            P.sq = True; e = min(1.0, (f - 1) / 5.0); free = P.copy(); w = 1 - seg(f, 38, 48); q = Pose()
             for leg in LEGS:
                 g = self.G[leg]["toe"]; self.reach_paw(P, leg, g.x, g.y); self.leg_mix(P, leg, q, e) if f < 7 else None
                 if w < 1: self.leg_mix(P, leg, free, w)
         return P
+
+    # ================= pass 15 (2026-12-23): TAKEOFF, breaking free of the ground =================
+    def _soar(self, f):
+        """f1-6 coils flat to the ground with the wings pulled tight over the back; f7 lets go (LAUNCH); f7-12 shoots straight up like an arrow, body long, wings swept down;
+        f15 at the top the wings SNAP wide open, chest out, limbs thrown apart, and it hangs there to f22; then one heavy down-beat catches it at hover height"""
+        N = CLIPS["takeoff"]; b = self._body; P0, Pf = self.idle(0.0), self.fly(0.0)
+        if f <= 1: return P0
+        if f >= N: return Pf
+        coil = b((0, 0.10, -0.20), 6, (1.08, 1.05, 0.88), spine=6, chest=6, neck=14, neck1=8, head=12, tail=(8, 10, 8, 4, 0), crest=14, wing=(-6, 0, -6), phi=(2, 4, 2), fold=0.75, ws=1.05)
+        shot = b((0, 0.10, 1.30), -62, (0.90, 0.92, 1.18), spine=-4, chest=-4, neck=10, neck1=6, head=6, tail=(14, 16, 14, 10, 6), crest=-24, wing=(-20, 0, -30), phi=(-24, -50, -34), twist=14, ws=1.30)
+        snap = b((0, 0.24, 2.02), -44, (1.05, 1.0, 1.0), spine=-10, chest=-12, neck=20, neck1=14, head=18, tail=(-12, -12, -8, -2, 4), crest=6, wing=(-40, 0, 16), phi=(4, 16, 12), twist=-4, ws=1.62)
+        hang = b((0, 0.22, 1.98), -38, (1, 1, 1), spine=-8, chest=-9, neck=18, neck1=12, head=17, tail=(-8, -10, -8, -4, 0), crest=2, wing=(-38, 0, 12), phi=(6, 22, 16), twist=-6, ws=1.52)
+        beat = b((0, 0.04, 0.80), -28, (0.97, 0.99, 1.05), spine=-4, chest=-6, neck=15, neck1=9, head=13, tail=(8, 8, 6, 4, 2), crest=-14, wing=(-42, 0, 2), phi=(-6, -30, -18), twist=10, ws=1.32)
+        self._grip(coil, 0.0)
+        self._limbs(shot, ((-6, 10, 0), (-10, 0, 0), (6, 0, 0)), ((58, 4, 0), (-6, 0, 0), (62, 0, 0)), 1.10)
+        self._limbs(snap, ((-44, 40, 0), (-30, 0, 0), (-14, 0, 0)), ((40, 24, 0), (16, 0, 0), (50, 0, 0)), 1.10)
+        self._limbs(hang, ((-36, 34, 0), (-38, 0, 0), (0, 0, 0)), ((42, 18, 0), (20, 0, 0), (50, 0, 0)), 1.06)
+        self.fly_legs(beat, 0.9)
+        P = self.through(f, [(1, P0), (6, coil), (11, shot), (15, snap), (22, hang), (30, beat), (N, Pf)])
+        return self._grip(P, 0.0) if f <= 7 else P
+
+    def takeoff(self, f): return self._soar(f)
 
     # ================= pass 12 (2026-12-22): W UPDRAFT, one enormous wingbeat, then the wings shake the Moth Dust off =================
     def _updraft(self, f, P0, air):
@@ -1469,6 +1499,69 @@ class Anim:
 
     def updraft(self, f): return self._updraft(f, self.idle(0.0), False)
     def updraft_air(self, f): return self._updraft(f, self.fly(0.0), True)
+
+    # ================= pass 13 (2026-12-22): KIT'S DEFEAT. The one clip that ends on the ground and stays there =================
+    LIE = {"FL": (-0.62, -1.42, 0.0, 14.0), "FR": (0.98, -0.98, 0.0, -48.0), "HL": (-0.80, 0.70, 0.0, 24.0), "HR": (0.98, 1.02, 0.0, -52.0)}     # where the paws end up: x, y, heel, yaw
+
+    def _lie(self, z, roll, neck, head, headroll, wl, wr, phi, tail, tailyaw=(4, 8, 12, 14, 12), pitch=3.0, x=0.0, crest=20.0, ws=1.30):
+        """Kit on its belly, tipped over to one side. wl / wr = (pitch, tip lift, sweep forward) of the wing on the _L / _R side, each on its own: matching wings would look asleep, not beaten"""
+        P = self._body((x, -0.10, z), pitch, roll=roll, spine=2, chest=3, neck=neck, neck1=0.55 * neck, head=head, headroll=headroll, tail=tail, tailyaw=tailyaw, crest=crest, phi=phi, ws=ws)
+        self.aim_head(P, head, 1.15 * headroll, headroll)
+        for side, (pt, up, sw) in (("L", wl), ("R", wr)): self._drape(P, side, pt, up, sw)
+        return P
+
+    def _drape(self, P, side, pitch, up, sweep):
+        """lay one wing on the ground whatever the body does: the world tilt that brings its lowest point down to the floor, plus `up` degrees of lift"""
+        w = "wing_" + side; m = 1.0 if side == "L" else -1.0; chain = ("hips", "spine", "chest"); h = self.rig.data.bones[w].head_local; H = self.fk_point(P, chain, h)
+        if w not in self._wv:
+            vs = [o.matrix_world @ v.co - h for o in (bpy.data.objects["GAME_wingF_" + side], bpy.data.objects["GAME_wingH_" + side]) for v in o.data.vertices]; self._wv[w] = np.array(vs)
+        rot = lambda a: self._rot((pitch, m * self.lift * a, m * sweep)); low = lambda a: H.z + P.WS * float((self._wv[w] @ np.array(rot(a)).T)[:, 2].min())
+        lo, hi = -75.0, 10.0
+        for _ in range(16):
+            q = 0.5 * (lo + hi); lo, hi = (lo, q) if low(q) > 0.03 else (q, hi)
+        P[w] = self._deg(self.chain_rot(P, chain).transposed() @ rot(hi + up))
+
+    def _down(self, P, w=1.0):
+        """the paws slide out from under the body to where they stay"""
+        free = P.copy()
+        for leg, (x, y, b, yaw) in self.LIE.items():
+            t = self.G[leg]["toe"]; self.reach_paw(P, leg, t.x + (x - t.x) * w, t.y + (y - t.y) * w, 0.0, b, yaw * w, most=1.12)
+        return P
+
+    def _defeat(self, f, P0, air):
+        """f4 the blow lifts Kit off its feet, wings torn open; f10 reared up at full span; f15 one last beat that does not carry; f19 a wing gives way; f25 (air f19) the whole
+        body slams down, wings a moment later (f28); a heavy bounce; the head goes down last (f42); one breath (f50), and still"""
+        N = CLIPS["defeat_air" if air else "defeat"]; b = self._body; self.lift = self.flap_sign["L"]; self._wv = getattr(self, "_wv", {})
+        blow = b((0.04, 0.20, 0.44 if air else 0.10), -26, roll=-6, spine=-8, chest=-14, neck=-8, neck1=-6, head=2, headroll=20, tail=(20, 24, 20, 12, 4), tailyaw=(-4, -8, -10, -10, -8), crest=22, wing=(-40, 0, 30), phi=(8, 26, 18), twist=-10, ws=1.40)
+        top = b((0.02, 0.14, 0.52 if air else 0.36), -50, roll=5, spine=-8, chest=-12, neck=10, neck1=8, head=8, headroll=-16, tail=(26, 24, 16, 12, 6), crest=-12, wing=(-30, 0, -12), phi=(14, 44, 28), twist=-12, ws=1.46)
+        beat = b((-0.02, 0.06, 0.46 if air else 0.40), -44, roll=-4, spine=-4, chest=-6, neck=14, neck1=10, head=16, headroll=8, tail=(20, 24, 18, 10, 2), crest=-6, wing=(-42, 0, 14), phi=(-4, -22, -14), twist=10, ws=1.42)
+        fail = b((0.02, -0.02, 0.18), -20, roll=10, spine=2, chest=2, neck=20, neck1=12, head=24, headroll=16, tail=(10, 14, 14, 10, 6), crest=14, phi=(4, 10, 4), ws=1.36)
+        fail["wing_L"] = (-26, self.lift * 34, -10); fail["wing_R"] = (-34, self.lift * 18, 14)
+        self._limbs(blow, ((-46, 30, 0), (-34, 0, 0), (-10, 0, 0)), ((30, 6, 0), (16, 0, 0), (34, 0, 0)), 1.04); self._limbs(top, ((-34, 36, 0), (-58, 0, 0), (14, 0, 0)), ((40, 8, 0), (12, 0, 0), (40, 0, 0)), 1.04)
+        self._limbs(beat, ((-22, 26, 0), (-52, 0, 0), (20, 0, 0)), ((34, 8, 0), (18, 0, 0), (40, 0, 0)), 1.03); self._limbs(fail, ((-30, 26, 0), (-30, 0, 0), (0, 0, 0)), ((26, 14, 0), (10, 0, 0), (20, 0, 0)), 1.02)
+        flat = (-24, 20, -42, 32, -16)                                # the tail's own S-curve taken out: it lies along the ground
+        slam = self._down(self._lie(-0.44, 7, 26, 24, 14, (-14, 40, -4), (-20, 34, 14), (0, 10, 6), (4, 24, -20, 24, 0), pitch=6))
+        hit = self._down(self._lie(-0.52, 9, 52, 32, 18, (0, 0, -8), (0, 0, 22), (0, 0, 0), (-26, 14, -40, 26, -18)))
+        hop = self._down(self._lie(-0.45, 11, 28, 22, 10, (-6, 15, -12), (-8, 11, 25), (0, 5, 4), (-14, 24, -34, 34, -8), pitch=1))
+        lay = self._down(self._lie(-0.52, 13, 68, 30, 36, (0, 1, -16), (0, 0, 28), (0, 0, 0), flat))
+        breath = self._down(self._lie(-0.50, 12, 64, 27, 34, (-2, 4, -16), (-2, 3, 27), (0, 1, 1), flat, crest=14))
+        still = self._down(self._lie(-0.53, 14, 72, 32, 40, (0, 0, -19), (0, 0, 31), (0, 0, 0), flat, crest=26))
+        if air: keys = [(1, P0), (4, blow), (8, top), (13, fail), (19, slam), (22, hit), (27, hop), (34, lay), (44, breath), (56, still), (N, still)]
+        else: keys = [(1, P0), (4.5, blow), (10, top), (15, beat), (19.5, fail), (25, slam), (28, hit), (33, hop), (40, lay), (50, breath), (62, still), (N, still)]
+        P = self.through(f, keys); land = 19 if air else 25
+        w = bump(f, 4, 9, 15) * math.sin(TAU * f / 3.4); P.add("wing_L", 0, 4 * w, 0); P.add("wing_R", 0, 4 * w, 0); P.add("head", 0, 5 * w, 0)               # strain: everything trembles while it fights to stay up
+        for i, tn in enumerate(TAIL): P.add(tn, 0, 0, 5 * w * (i + 1) / 5)
+        if f >= land - 3:
+            free = P.copy(); self._down(P)
+            if f < land: k = (f - (land - 3)) / 3.0; [self.leg_mix(P, leg, free, ease(k)) for leg in LEGS]
+        elif not air and f <= 6:                                    # the hind paws are the last to leave the ground
+            free = P.copy(); k = 1 - seg(f, 3, 6)
+            for leg in LEGS:
+                g = self.G[leg]["toe"]; w = k if leg[0] == "H" else 1 - seg(f, 1, 3); self.reach_paw(P, leg, g.x, g.y); self.leg_mix(P, leg, free, w)
+        return P
+
+    def defeat(self, f): return self._defeat(f, self.idle(0.0), False)
+    def defeat_air(self, f): return self._defeat(f, self.fly(0.0), True)
 
     # ---------- keyframe writing ----------
     def frames(self, name):

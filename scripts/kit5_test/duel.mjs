@@ -1,0 +1,8 @@
+const B=process.env.SRC??'file:///C:/Users/you/Champ%20Tester/web/src/',I=p=>import(B+p);
+const [{World},{Arena},{Lane},{Match},{Rival},m,h,k,g,{def5}]=await Promise.all([I('engine/world.js'),I('engine/arena.js'),I('engine/lane.js'),I('engine/match.js'),I('engine/rival.js'),I('maps/garden.js'),I('champions/hadal/index.js'),I('champions/kit/index.js'),I('champions/guardian/index.js'),import('./kit5.mjs')]);
+const garden=m.default,who={now:h.default,five:def5,borea:k.default}[process.argv[2]],seeds=process.argv[3].split(',').map(Number),MIN=+(process.argv[4]??15);
+for(const seed of seeds){let s=seed*7919+11;const random=()=>(s=s*16807%2147483647)/2147483647,w=new World({arena:new Arena(garden),random}),lane=new Lane(w,garden,{rebuild:false}),add=(d,t,hm)=>{const c=w.add(new d.Class(d,hm,t));c.home={...hm};return c;},a=add(who,'blue',garden.base),b=add(g.default,'red',garden.foeBase),M=new Match(w,lane,[a,b]);{const r=new Rival(w,a,'fair');r.s={...r.s,gap:.35};}new Rival(w,b,'fair');
+ const dm=[0,0],spell={},casts={};const od=w.damage;w.damage=function(src,t,n,ty,label){const r=od.apply(this,arguments);if(src===a&&t===b){dm[0]+=r;spell[label]=(spell[label]||0)+r;}if(src===b&&t===a)dm[1]+=r;return r;};
+ let t=0;for(;t<MIN*60&&!M.over;t+=1/30){w.advance(1/30);if(w.events.length>4000){for(const e of w.events)if(e.type==='cast'&&!0)casts[e.key]=(casts[e.key]||0)+1;w.events.length=0;}}
+ console.log(JSON.stringify({who:process.argv[2]+(process.env.TAG??''),k:a.kills,d:b.kills,lv:a.level-b.level,cs:a.slain,dealt:Math.round(dm[0]),taken:Math.round(dm[1]),att:Math.round(spell.Attack??0),both:Math.round(spell['Both Halves']??0)}));
+}

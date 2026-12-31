@@ -6,18 +6,26 @@ Runs in a BACKGROUND Blender on the saved file and never saves the .blend:
 
 Same in-memory preparation as export_game_fbx_bg.py (wing plates baked, joined and skinned to their parent bones; one NLA
 strip per clip with extrapolation NOTHING; rig proven at rest), but glTF is in METRES, so nothing is scaled.
+Quick export of the model alone, for pictures with scripts/game_shots.mjs (seconds instead of minutes, any .blend, never touches the game):
+  blender -b <file>.blend --python scripts/export_web_glb.py -- --model-only --out <file>.glb
+With a few new clips for a preview: add --clips recall,idle (game_shots.mjs --glb then plays these and takes the rest from the game).
+Full export to another place, to check it before it goes into the game: -- --out <file>.glb
 Axes: glTF is Y up; Kit faces -Y in Blender = +Z in glTF / three.js.
 Materials are rebuilt as plain Principled BSDF because glTF cannot store the wing's translucent mix or the card's math node.
 """
-import bpy, os, json, struct
+import bpy, os, sys, json, struct
 from mathutils import Matrix
 
 ROOT = r"C:\Champ Tester"
 OUT = os.path.join(ROOT, "web", "public", "champions", "kit", "kit.glb")
 CHECK = os.path.join(ROOT, "export", "web_glb_check.json")
-CLIPS = ["idle", "idle2", "walk", "fly", "fly_move", "takeoff", "land", "halt", "recall", "spawn", "tailflip", "climb", "dive", "slam", "brace", "dash", "dash_end", "pounce", "pounce_air", "mantle", "mantle_air", "fan", "fan_air", "updraft", "updraft_air",
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []; QUICK = "--model-only" in ARGS
+if "--out" in ARGS: OUT = os.path.abspath(ARGS[ARGS.index("--out") + 1]); CHECK = OUT[:-4] + ".json"
+if QUICK: assert "--out" in ARGS and "public" not in OUT, "a quick export has no clips: keep it out of the game"
+CLIPS = ["idle", "idle2", "walk", "fly", "fly_move", "takeoff", "land", "halt", "recall", "spawn", "tailflip", "climb", "dive", "slam", "brace", "dash", "dash_end", "pounce", "pounce_air", "mantle", "mantle_air", "fan", "fan_air", "updraft", "updraft_air", "defeat", "defeat_air",
          "cast", "cast_air", "hit", "attack", "attack1", "attack2", "attack3", "attack_air1", "attack_air2", "stance",
          "pose_wings_spread", "pose_wings_folded", "test_wing_fold"]
+if QUICK: CLIPS = ARGS[ARGS.index("--clips") + 1].split(",") if "--clips" in ARGS else ["pose_wings_spread"]
 WINGS = ["GAME_wingF_L", "GAME_wingH_L", "GAME_wingF_R", "GAME_wingH_R"]
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 sc = bpy.context.scene; vl = bpy.context.view_layer
@@ -40,7 +48,7 @@ vl.objects.active = plates[0]; bpy.ops.object.join()
 wings = plates[0]; wings.name = wings.data.name = "GAME_Wings"
 wings.parent = arm; wings.matrix_parent_inverse = Matrix(); wings.matrix_world = Matrix()
 wings.modifiers.new("Armature", "ARMATURE").object = arm
-meshes = [bpy.data.objects["GAME_Kit"], wings, bpy.data.objects["GAME_Cards"]]
+meshes = [bpy.data.objects["GAME_Kit"], wings] + [o for o in bpy.data.collections["GAME"].objects if o.type == "MESH" and o not in (bpy.data.objects["GAME_Kit"], wings)]
 src_tris = sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons)
 
 def plain(mat, image, rough, alpha=False):
@@ -52,7 +60,7 @@ def plain(mat, image, rough, alpha=False):
     mat.use_backface_culling = False
 plain(bpy.data.materials["M_Game_Body"], "T_Kit_Game_Albedo", 0.85)
 plain(bpy.data.materials["M_Game_Wing"], "T_Kit_WingTexB", 0.6)
-plain(bpy.data.materials["M_Game_Cards"], "T_Kit_Game_Cards", 0.7, alpha=True)
+if "M_Game_Cards" in bpy.data.materials: plain(bpy.data.materials["M_Game_Cards"], "T_Kit_Game_Cards", 0.7, alpha=True)
 
 ad = arm.animation_data_create(); f = 1; want = {}
 for an in CLIPS:

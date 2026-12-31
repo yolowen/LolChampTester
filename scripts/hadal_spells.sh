@@ -1,0 +1,6 @@
+# From the clips in hadal_jelly.py to the game's file (about 45 s; Blender in the background): bash scripts/hadal_spells.sh
+# The five spells are baked anew; every approved clip comes over untouched from jelly4.blend. The first kit's spells (stab, rip, ink, dark, flare, shroud_*) stay in the .blend but are left out of the game's file.
+cd "$(dirname "$0")/.."; B="/c/Program Files/Blender Foundation/Blender 5.2"; O=review/hadal_spells; export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4
+"$B/blender.exe" -b -t 8 hadal.blend --python-exit-code 3 --python scripts/hadal_jelly.py -- save $O/jelly5.blend riptide,sand,send,dive,rise review/hadal_moves/jelly4.blend 2>&1 | grep -E "^saved|Error|line [0-9]+, in" | cut -c1-120
+"$B/blender.exe" -b -t 8 $O/jelly5.blend --python-exit-code 3 --python scripts/export_hadal_glb.py -- --out $O/full.glb --fps 120 --clips idle,glide,stance,attack1,attack2,riptide,sand,send,dive,rise,stunned,die,spawn,recall,fidget1,fidget2 2>&1 | grep -E "Error|line [0-9]+, in"
+"$B/5.2/python/bin/python.exe" -I scripts/hadal_glb_slim.py $O/full.glb $O/hadal5.glb --thin stunned,die,spawn,recall,fidget1,fidget2 | head -2 && cp $O/hadal5.glb web/public/champions/hadal/hadal.glb && rm $O/full.glb && ls -l web/public/champions/hadal/hadal.glb

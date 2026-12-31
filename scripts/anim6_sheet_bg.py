@@ -17,7 +17,7 @@ def snap(c, f):
     A.assign(c); sc.frame_set(f); return np.array([[*pb.matrix_basis.to_quaternion()] + [*pb.location] + [*pb.scale] for pb in rig.pose.bones])
 def gap(a, b): return round(float(max(np.abs(np.abs((a[:, :4] * b[:, :4]).sum(1)) - 1).max(), np.abs(a[:, 4:] - b[:, 4:]).max())), 5)
 NEXT = {"land": ("fly", 1, "idle", 1), "halt": ("halt", 1, "idle", 1), "takeoff": ("idle", 1, "fly", 1), "climb": ("fly", 1, "dive", 1), "slam": ("dive", 1, "fly", 1), "dive": ("dive", 1, "dive", 1), "brace": ("idle", 1, "dash", 1), "dash_end": ("dash", 1, "fly", 1),
-        "pounce": ("idle", 1, "mantle", 1), "pounce_air": ("fly", 1, "mantle_air", 1), "mantle": ("pounce", 8, "idle", 1), "mantle_air": ("pounce_air", 8, "fly", 1), "fan": ("idle", 1, "idle", 1), "fan_air": ("fly", 1, "fly", 1), "updraft": ("idle", 1, "fly", 1), "updraft_air": ("fly", 1, "fly", 1),
+        "pounce": ("idle", 1, "mantle", 1), "pounce_air": ("fly", 1, "mantle_air", 1), "mantle": ("pounce", 8, "idle", 1), "mantle_air": ("pounce_air", 8, "fly", 1), "fan": ("idle", 1, "idle", 1), "fan_air": ("fly", 1, "fly", 1), "defeat": ("idle", 1, "defeat", 66), "defeat_air": ("fly", 1, "defeat_air", 60), "updraft": ("idle", 1, "fly", 1), "updraft_air": ("fly", 1, "fly", 1),
         "attack1": ("attack2", 45, "attack2", 1), "attack2": ("attack1", 45, "attack1", 1), "attack3": ("attack3", 45, "attack3", 1), "attack_air1": ("attack_air2", 29, "attack_air2", 1), "attack_air2": ("attack_air1", 29, "attack_air1", 1), "stance": ("stance", 61, "stance", 1)}
 for c, _ in shots:
     N = CLIPS[c]; prev = None; step = (0, "", 0); big = {}; low = (9, 0, "")

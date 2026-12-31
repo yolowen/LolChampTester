@@ -7,7 +7,7 @@ const LIGHTS = 3, SOFT = 360, LEVELS = 5, STRENGTH = 2.4, VIEW = new THREE.Vecto
 
 export class Glow {
   constructor(stage) {
-    this.stage = stage; this.on = true; this.busy = 0; this.px = { value: 1 };
+    this.stage = stage; this.on = true; this.busy = 0; this.held = 0; this.px = { value: 1 };
     this.lights = Array.from({ length: LIGHTS }, () => { const l = new THREE.PointLight(0xffffff, 0, 1100, 2); l.until = 0; stage.scene.add(l); return l; }); stage.glow = this;
   }
   /** One full-size picture, then a small soft copy of its brightest parts (halved LEVELS times and added back up), then both put on screen in one step.
@@ -30,14 +30,16 @@ export class Glow {
   }
   set(on) { this.on = on; for (const l of this.lights) { l.visible = on; l.intensity = 0; } }
   /** Draws the frame with glow and returns true, or returns false when there is nothing to glow. */
-  render() { if (!this.on || !this.busy) return false; if (!this.full) this.build(); this.draw(); return true; }
+  render() { const k = this.busy ? 1 : this.held; this.held = 0; if (!this.on || !k) return false; if (!this.full) this.build(); this.mix.uniforms.amount.value = STRENGTH / LEVELS * k; this.draw(); return true; }
+  /** Something that is no effect wants to glow in this picture, this much (0 to 1). Ask again for every picture; unlike an effect it can fade in and out. */
+  keep(k) { this.held = Math.max(this.held, k); }
   /** Prepare everything once behind the loading box, so the first R does not stutter. The two shapes are kept so their shaders stay ready. */
   warm() {
     if (!this.on || this.kept) return; this.kept = [this.ribbon([V(0, -50, 0), V(1, -50, 0), V(2, -50, 0)], 1), this.motes([{ p: V(0, -50, 0), v: V(0, 0, 0), size: 1, color: 0xffffff }]), this.haze(1)]; this.kept[2].position.y = -50;
     this.stage.scene.add(...this.kept); this.busy++; this.render(); this.busy--; this.stage.scene.remove(...this.kept);
   }
   /** Borrow a light. Strength is what a white surface 100 units away receives (the sun gives 2.6). */
-  light(color) { const l = this.lights.reduce((a, b) => a.until <= b.until ? a : b); l.until = performance.now(); const mine = l.until; l.color.set(color); return (x, y, z, strength) => { if (l.until !== mine) return; l.position.set(x, y, z); l.intensity = strength * 1e4; }; }
+  light(color) { const l = this.lights.reduce((a, b) => a.until <= b.until ? a : b); l.until = performance.now(); const mine = l.until; l.color.set(color); const put = (x, y, z, strength) => { if (l.until !== mine) return; l.position.set(x, y, z); l.intensity = strength * 1e4; }; put.tint = c => { if (l.until === mine) l.color.copy(c); }; return put; }
 
   /** A glowing band through points: white-hot core, coloured edge. `uSpan` (tail, head) says which part shows, `uShape` how it tapers at the tail and the head. */
   ribbon(points, width, { a = 0x63f08f, b = a, gain = 2.3, cover = 0.92, core = 0.3, shape = [0.7, 0.14], flat = false, closed = false } = {}) {
@@ -71,7 +73,8 @@ const SHARED = { transparent: true, depthWrite: false, side: THREE.DoubleSide, b
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
 // What glows: only light brighter than sunlit white. The hue is kept and the amount is capped, so green, violet and pink glow equally and never wash out to white.
 const QUAD_V = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', HEAD = 'uniform sampler2D t; uniform vec2 px; varying vec2 vUv; vec3 at(float x, float y) { return texture2D(t, vUv + px * vec2(x, y)).rgb; }\n';
-const PICK = `uniform sampler2D t; varying vec2 vUv; vec3 lit(vec2 o) { vec3 c = texture2D(t, vUv + o).rgb; float m = max(c.r, max(c.g, c.b)); vec3 h = c / max(m, 1e-3); return h * h * min(max(m - 1.5, 0.0) * 1.4, 1.3); }
+// One invalid pixel (NaN) would be smeared into a big black square by the soft copies, so it is dropped here.
+const PICK = `uniform sampler2D t; varying vec2 vUv; vec3 lit(vec2 o) { vec3 c = texture2D(t, vUv + o).rgb; float m = max(c.r, max(c.g, c.b)); if (isnan(c.r + c.g + c.b) || isinf(m)) return vec3(0.0); vec3 h = c / max(m, 1e-3); return h * h * min(max(m - 1.5, 0.0) * 1.4, 1.3); }
 void main() { vec2 d = vec2(dFdx(vUv.x), dFdy(vUv.y)) * 0.25; gl_FragColor = vec4((lit(d) + lit(-d) + lit(vec2(d.x, -d.y)) + lit(vec2(-d.x, d.y))) * 0.25, 1.0); }`;
 const DOWN = HEAD + 'void main() { gl_FragColor = vec4(at(0., 0.) * 0.5 + (at(-1., -1.) + at(1., -1.) + at(-1., 1.) + at(1., 1.)) * 0.125, 1.0); }';
 const UP_F = HEAD + 'void main() { gl_FragColor = vec4(at(0., 0.) * 0.25 + (at(-1., 0.) + at(1., 0.) + at(0., -1.) + at(0., 1.)) * 0.125 + (at(-1., -1.) + at(1., -1.) + at(-1., 1.) + at(1., 1.)) * 0.0625, 1.0); }';

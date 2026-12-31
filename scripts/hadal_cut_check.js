@@ -1,0 +1,14 @@
+// Cuts every move of Hadal short at many moments (by walking, a stun, his defeat, another ability) and counts joints that turn more than 80 degrees in one picture. Run: node scripts/game_shots.mjs --run scripts/hadal_cut_check.js --extra web/public/champions/hadal/hadal.glb --out <any>.jpg
+const mod = performance.getEntriesByType('resource').map(r => r.name).findLast(n => n.includes('/view/hadalmodel.js')) ?? '/src/view/hadalmodel.js', { HadalModel } = await import(mod), THREE = await import(performance.getEntriesByType('resource').map(r => r.name).find(n => /deps\/three\.js/.test(n))), log = [];
+const root = new THREE.Group(), b = await HadalModel.load(undefined, EXTRA); root.add(b.group); const bones = []; b.group.traverse(x => { if (x.isBone) bones.push(x); });
+const DT = 1 / 60, base = { lights: 0.3, closed: null, glide: false, speed: 335, hurt: 0, yaw: 0, view: 0, t: 0, T: 1, name: 'idle' };
+const from = [['attack', 1.0, .42, { hit: .32 }], ['attack', 1.0, .42, { hit: .32 }], ['stab', .6, .36], ['rip', .55, .24], ['ink', .75, .45], ['dark', .85, .55], ['flare', .5, .26], ['spawn', .9, .5], ['recall', 7, 0], ['fidget', 3.4, 0], ['fidget', 3.5, 0]];
+const to = [['walk', { glide: true }], ['stunned', { name: 'stunned' }], ['die', { name: 'die', run: true }], ['stab', { name: 'stab', run: true }], ['shroud', { closed: .1 }]];
+{ const bad = {}; let n = 0, worst = [0];
+  for (const [k, [name, len, free, more = {}]] of from.entries()) for (const [what, next] of to) for (let cut = what === 'walk' ? Math.max(free, .05) : .05; cut < len; cut += name === 'recall' ? .5 : .07) {
+    b.name = null; b.busy = null; b.base = null; b.fight = 0; b.still = 0; b.turn = k % 2; b.play('idle', { fade: 0, loop: true }); b.base = 'idle'; for (let i = 0; i < 6; i++) b.update(DT, base);
+    if (name === 'fidget') { b.turn = k % 2; b.still = 99; } for (let t = 0; t < cut; t += DT) b.update(DT, name === 'fidget' ? base : { ...base, ...more, name, t, T: len }); let last = bones.map(x => x.quaternion.clone()); n++;
+    const spin = n % 2 ? 0 : 11; for (let i = 0; i < 16; i++) { b.update(DT, { ...base, ...next, yaw: spin ? 2.9 : 0, view: Math.min(2.9, spin * i * DT), t: next.run ? i * DT : 0 }); bones.forEach((x, j) => { const d = x.quaternion.angleTo(last[j]) * 180 / Math.PI; if (d > 80) { const key = `${name}${name === 'attack' || name === 'fidget' ? k % 2 + 1 : ''} > ${what}`; (bad[key] ??= new Set()).add(`${x.name}@${cut.toFixed(2)}:${d.toFixed(0)}`); } if (d > worst[0]) worst = [d, x.name, name, what, cut]; last[j].copy(x.quaternion); }); }
+  }
+  log.push(`${n} cuts, ${Object.values(bad).reduce((a, s) => a + s.size, 0)} flips; worst ${worst.map(x => x.toFixed?.(2) ?? x).join(' ')}`, ...Object.entries(bad).map(([k, s]) => `   ${k}: ${s.size}: ${[...s].slice(0, 4).join(' ')}`)); }
+const o = document.createElement('canvas'); o.width = o.height = 8; return { jpg: o.toDataURL('image/jpeg'), log };

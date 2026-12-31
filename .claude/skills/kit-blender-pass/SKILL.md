@@ -8,7 +8,7 @@ description: Procedure for a Blender Agent executing one modelling/surfacing pas
 Tools: load `mcp__Blender__execute_blender_code` (and `mcp__Blender__get_blendfile_summary_path_info` if needed)
 with one ToolSearch `select:` call. Blender 5.2 must be open on yolowen's PC. The game uses `kit_champion_lowpoly.blend`; `kit_champion.blend` is
 the detailed source model. Work in the file the brief names. Put return values in `result`.
-(Cowork copy of this skill: `skills/kit-blender-pass/SKILL.md`; keep both in sync.)
+
 
 1. Read `docs/TECH_RULES.md` and `docs/SCENE.md` with the Read tool. Do not re-derive object names by probing.
    SCENE.md lists `kit_champion.blend` only; in the game file, look inside the `GAME` collection.

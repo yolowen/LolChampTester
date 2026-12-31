@@ -1,4 +1,9 @@
 # BRIEF — vision and locked decisions (do not relitigate without yolowen)
+This file is about Borea. What holds for EVERY champion: `docs/CHAMPION_STANDARDS.md`.
+
+**NAME AND STORY (yolowen, 2026-12-23).** The champion is **Borea, The Colors of the Sky**. A legendary figure that seeds the colors in the night sky. Without it, the sky would be gray and colorless.
+Majestic. "Kit" was the working name: files, folders, code and older notes keep it, everything a player sees says Borea.
+Name check (PM, 2026-12-23, two web searches, not a trademark check): no game character found that is called exactly "Borea"; a *Boreas* exists in Xenoblade Chronicles 2 and in Ash Echoes. yolowen was told and raised no objection.
 
 **BODY + COLOUR LOCKED by yolowen 2026-10-31** (state = review/cleanup_pass.png, file backup kit_champion_pre_cleanup.blend
 is the pre-lock point). No further shape/colour work without yolowen. yolowen 2026-10-31 then authorised fixing the PM's
@@ -50,7 +55,11 @@ Flying = wings spread and flapping. Takeoff/land clips carry the fold↔spread t
 ≈12–15k triangles total (body+head ≈6–9k, wings a few hundred), one hand-painted-style colour texture (~2048²) + small
 wing texture if needed, normal maps only if cheap (prefer none). Silhouette breakup is MODELLED into the low-poly edge
 (feather-tip zigzags), not cards; transparent cards minimised (≤ ~20, plume/antennae only). The detailed card model
-is the bake/reference source for the look. Rig (33 bones) carries over.
+is the bake/reference source for the look. Rig (32 bones) carries over.
+**Theme (yolowen 2026-12-23):** Kit is "the embodiment of the colors of the sky"; the firework motif in the ability effects drives this. Use it for new effects, animations and sounds.
+
+**Game model LOCKED (yolowen 2026-12-23, "Feels right"):** the polished Kit, 14,348 triangles: ribbed wings with a ragged edge, feathery antennae, white mane, layered shoulder feathers, ringed abdomen, thick tail. No long paired feathers on the back: they read as bunny ears.
+
 **Game-model face shape LOCKED (yolowen 2026-11-02):** "I really like this face shape" — refs/yolowen_liked_face_shape_
 2026-11-02.png (rounded head, soft tufted rim, clear disc plane, deep sockets, raptor beak). Don't restructure it.
 **Legs + paws (yolowen 2026-11-02).** Hind legs and paws need to read better: paws should read clearly PAW-like (toes/
@@ -60,23 +69,15 @@ of the body read as feathery (hand-painted League style) — strongest on the fo
 **Animation style (yolowen 2026-12-22, standing rule for every new clip, any champion): dramatic and impactful.** Whole-body wind-up, one explosive action, a hard
 stop or follow-through, big silhouette changes from the game camera. Pass 6 (attacks, takeoff, dive) is the reference level. Timings and hit frames still come first.
 **Movement (yolowen 2026-12-22):** serious weight, not rubber. Hardly any squash and stretch when moving (it read "goofy and unserious"); drama comes from the pose. Wings stay folded while running, the profile stays narrow. Transitions are welcome and must be smooth.
+**No screen shake (yolowen 2026-12-23):** "It's a little jarring". Removed everywhere, never add it to new effects.
 
-**Target platform (yolowen 2026-12-21): the browser, three.js, see docs/WEB.md. Unreal is retired; the paragraph below is history.**
-
-**Target platform (yolowen 2026-10-31).** The champion ships into a NEW playable arena yolowen is building in Unreal
-Engine 5; the Kit Arena 3D artifact (three.js) stays as the prototype. The GLB < 16 MB limit is retired.
-**Rig contract.** Bone names stay: hips, spine, chest, neck (+neck_1/2), head, crest_L/R, wing_L/R, tail_0..4,
-leg_FL/FR/HL/HR (+_knee/_paw). `_L` = creature's anatomical right (faces −Y). Prototype mapping, three.js (x,y,z) →
-Blender (x,−z,y), only matters for the artifact.
-Clips: idle, walk, fly, takeoff, land, tailflip (Q), climb/dive/slam (W), pounce (E), brace/dash (R), attack, cc.
-SFX beats: Q impact 0.225 s, W climb 0.32 s then dive, R windup 0.3 s.
-**In-game scale + camera LOCKED (yolowen 2026-11-08).** BP_KitChampion mesh RelativeScale3D 0.6 (Kit ≈1.53 m standing, ≈3.9 m
-wingspan), capsule r45 h77, mesh z −77 — judged against 1.1 m minion, 1.8 m champion and 8 m tower reference blocks in the lane.
-League demo camera signed off: spring arm pitch −56°, length 2250, absolute rotation, no lag, FOV 66° horizontal, screen-up = +X.
-**Kit = docs/KIT.md (yolowen 2026-11-09, supersedes the 2026-11-08 'liked as is' note).** The Unreal Q/W/E/R were PLACEHOLDERS the first Unreal
-agent invented (W = dash, R = takeoff-hover-land in place); the PM wrongly recorded yolowen's 'I like W/R' as a design lock. The real kit is the
-Kit Arena 3D artifact's: passive Flying stacks, Q hop + cone sweetspot, W fly-then-dive-bomb knock-up, E energy cone + heal, R brace + line
-dash + stun + recast, granting flight and dives. Port it as written (docs/KIT.md porting order), then layer yolowen's 2026-11-08 ideas:
-Q 180° tail-sweep SLOW (no displacement) and E 5 feathers that STICK 6 s and re-collect for refund + shield.
-HUD refinement is parked (rough bar accepted as functional). Clip set adds `idle2` (fidget), `recall`, `spawn`; no hit-react/death yet.
-Animation note: use squash and stretch so clips read with character from the 56° camera at scale 0.6.
+**Target platform (yolowen 2026-12-21): the browser, three.js, see docs/WEB.md.** Unreal is retired. The plan before that, an Unreal Engine 5 arena (yolowen 2026-10-31), is history: `docs/LOG.md` and `archive/`.
+**Rig contract.** 32 bones in the game file (`export/web_glb_check.json`). Bone names stay: hips, spine, chest, neck (+neck_1/2), head, crest_L/R, wing_L/R, tail_0..4,
+leg_FL/FR/HL/HR (+_knee/_paw). `_L` = creature's anatomical right (faces -Y in Blender). Details: `roles/animator.md`.
+Clips the game plays are named in `web/src/champions/kit/index.js`; the full list with lengths is in `export/web_glb_check.json`. A new clip name goes into `CLIPS` in both `scripts/anim_lib.py` and `scripts/export_web_glb.py`.
+Sound beats: Mantle lands at 0.225 s, Nosedive climbs 0.32 s and then dives, R braces 0.3 s.
+**In-game scale + camera LOCKED (yolowen 2026-11-08).** Size 0.6 (`model.scale` 60): Borea is about 1.53 m standing with a 3.9 m wingspan, judged against a 1.1 m minion, a 1.8 m champion and an 8 m tower.
+Camera: 56 degrees down, 2,250 away, 66 degrees wide on 16:9, screen-up fixed, no lag.
+**Abilities = docs/KIT.md, the only source for the rules.** Q Mantle / Nosedive, W Updraft, E Feather Fan (no heal), R Aerial Ace; the reasons for the 2026-12-22 rework are in `docs/DESIGN_Q_E.md`.
+HUD refinement is parked (the rough bar is accepted as functional).
+**Squash and stretch** only in attacks and spells, so they read with character from the game camera; never in movement (see "Movement").

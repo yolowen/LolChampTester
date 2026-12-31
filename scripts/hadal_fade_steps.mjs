@@ -1,0 +1,7 @@
+// The colour at the edges of the screen, from beside the jelly down into the Abyss. Run: node scripts/game_shots.mjs --pages scripts/hadal_fade_steps.mjs --query "&scenario=lane" --cols 2 --out review/hadal_crimson/film.jpg
+const step = (name, code) => [name, new Function('lab', `return (async () => { ${code}; return { zone: T.c.depth, far: Math.round(Math.hypot(T.c.pos.x - T.j.pos.x, T.c.pos.z - T.j.pos.z)) }; })()`)], far = d => `T.c.stop(); Object.assign(T.c.pos, { x: 0, z: 500 }); Object.assign(T.j.pos, { x: 60, z: 500 + ${d} }); T.j.swim = null; T.go(1.6)`;
+export default [
+  step('beside the jelly', `const s = document.getElementById('champion'); s.value = 'hadal'; s.onchange({ target: s }); for (let i = 0; i < 200 && lab.champion?.def.id !== 'hadal'; i++) await new Promise(r => setTimeout(r, 100)); lab.manual = true; const c = lab.champion, w = lab.world; w.options.noCooldowns = true; c.slots.R.rank = 1; globalThis.T = { c, w, j: c.pet, go: n => { for (let i = 0; i < Math.round(n * 60); i++) lab.frame(1 / 60); } }; lab.controls.look = function () { this.hovered = null; return { ground: this.c.cursor, unit: null }; }; T.go(3); ${far(150)}`),
+  step('500: leaving Sunlight', far(490)), step('750: Twilight', far(750)), step('1000: entering the Abyss', far(1010)), step('1300: the Abyss', far(1300)),
+  step('R in the light: the Abyss comes to him', `${far(300)}; T.c.cursor = { ...T.j.pos }; T.c.press('R'); T.go(1.4)`),
+];

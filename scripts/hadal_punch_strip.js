@@ -1,0 +1,4 @@
+// Clips of Hadal frame by frame from the game camera, one row each. Comes after hadal_punch_board.js (globalThis.SHEET = 1). globalThis.STRIP = [[clip, [moments]], ...], CUT = units across a picture. scripts/hadal_punch_strip.sh file.glb out.jpg "clip:0,.1 clip2:..."
+{ const ROWS = globalThis.STRIP, S = globalThis.PX ?? 250, N = Math.max(...ROWS.map(r => r[1].length)), o = document.createElement('canvas'), g = o.getContext('2d'); o.width = S * N; o.height = S * ROWS.length;
+  ROWS.forEach(([n, T], r) => T.forEach((t, i) => { const X = i * S, Y = r * S; shoot(g, n, X, Y, S - 2, S - 2, { t, cut: globalThis.CUT ?? 640, dx: 30, up: 80 }); g.font = 'bold 18px sans-serif'; g.lineWidth = 4; g.strokeStyle = '#000'; g.fillStyle = Math.abs(t - .5) < .009 && n.startsWith('attack') ? '#ffd24a' : '#fff'; const s = `${i ? '' : n + ' '}${t.toFixed(2)}`; g.strokeText(s, X + 6, Y + 20); g.fillText(s, X + 6, Y + 20); }));
+  return { jpg: o.toDataURL('image/jpeg', .9), log }; }

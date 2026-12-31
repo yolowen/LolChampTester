@@ -1,0 +1,16 @@
+// Does his arm ever jump or flip while he commands the jelly? Every command, the jelly all round him, he standing, swimming, or in the middle of his own Q. Numbers only: node scripts/game_shots.mjs --run scripts/hadal_call_check.js --out x.jpg
+const L = lab, st = L.stage, sel = document.getElementById('champion'); if (L.champion.def.id !== 'hadal') { sel.value = 'hadal'; sel.onchange({ target: sel }); }
+for (let i = 0; i < 200 && L.champion?.def.id !== 'hadal'; i++) await new Promise(r => setTimeout(r, 100)); L.manual = true; const c = L.champion, w = L.world; for (const u of w.units) if (u.isChampion && u !== c) { u.update = () => {}; Object.assign(u.pos, { x: 0, z: -4000 }); } if (w.lane) w.lane.nextWave = Infinity; for (const u of [...w.units]) if (u.isMinion && u.alive) u.die(null);
+for (let i = 0; i < 200 && !(st.views.get(c) && st.views.get(c.pet)); i++) await new Promise(f => setTimeout(f, 50)); for (const s of Object.values(c.slots)) s.rank ||= 1; w.options.noCooldowns = true; st.renderer.render = () => {}; if (st.composer) st.composer.render = () => {};
+const m = st.views.get(c).puppet, root = st.views.get(c).root, get = n => m.group.getObjectByName(n), H = get('hand_L'), E = get('forearm_L'), S = get('upperarm_L'), T = get('trident'), HR = get('hand_R'), V = H.position.constructor, F = 1 / 60, at = b => new V().setFromMatrixPosition(b.matrixWorld), log = [];
+const loc = (b, inv) => at(b).applyMatrix4(inv);
+for (const mode of ['stands', 'swims', 'in his Q']) for (const [does, len] of [['lance', .64], ['burst', .96], ['spin', .88], ['clench', .8], ['none', .9]]) {
+  let hand = [0], late = [0], elbow = [0], grip = 0, reach = 9;
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * 6.283; c.stop(); c.quiet(); c.doing = null; c.calls = null; c.told = -9; for (let i = 0; i < 20 + 9 * k; i++) { Object.assign(c.pos, { x: -300, z: 640 }); c.yaw = c.wantYaw = 1.75; Object.assign(c.pet.pos, { x: -300 + 300 * Math.sin(1.75 + a), z: 640 + 300 * Math.cos(1.75 + a) }); c.pet.swim = null; L.frame(F); }
+    if (mode === 'swims') { c.orderMove({ x: 900, z: 560 }); for (let i = 0; i < 30; i++) L.frame(F); } if (mode === 'in his Q') { c.cursor = { x: c.pos.x + 400, z: c.pos.z - 60 }; c.press('Q'); for (let i = 0; i < 24; i++) L.frame(F); } if (does !== 'none') c.command('R', does, does === 'lance' ? { ...c.pet.pos } : null);
+    let was = null; const d0 = at(HR).distanceTo(at(T)); for (let t = 0; t < len; t += F) { L.frame(F); root.updateWorldMatrix(true, true); const inv = root.matrixWorld.clone().invert(), h = loc(H, inv), e = loc(E, inv); if (!Number.isFinite(h.x + e.x)) throw new Error(`${mode}, ${does}: his arm has no valid place at ${t.toFixed(2)}, ${k * 45} deg`); if (was) { const v = h.distanceTo(was[0]) / 80, q = `${v.toFixed(2)} m at ${t.toFixed(2)}, ${k * 45} deg`; if (v > hand[0]) hand = [v, q]; if (t > len - .34 && v > late[0]) late = [v, q]; const u = e.distanceTo(was[1]) / 80; if (u > elbow[0]) elbow = [u, `${u.toFixed(2)} at ${t.toFixed(2)}`]; } was = [h, e]; }
+  }
+  log.push(`${mode}, ${does}: hand at most ${hand[1]} | while letting go ${late[1]} | elbow ${elbow[1]}`);
+}
+const k = document.createElement('canvas'); k.width = k.height = 8; return { jpg: k.toDataURL('image/jpeg'), log };

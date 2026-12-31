@@ -7,7 +7,7 @@ const MAX_STEP = 1 / 120;
 export class World {
   constructor({ arena, fx = SILENT, audio = SILENT, random = Math.random }) {
     Object.assign(this, { arena, fx, audio, random });
-    this.time = 0; this.units = []; this.projectiles = []; this.events = []; this.systems = []; this.notes = []; this.options = { noCooldowns: false };
+    this.time = 0; this.units = []; this.projectiles = []; this.events = []; this.systems = []; this.notes = []; this.shrouds = []; this.options = { noCooldowns: false };
   }
   add(unit) { unit.world = this; this.units.push(unit); unit.onSpawn?.(); return unit; }
   log(type, data = {}) { this.events.push({ t: this.time, type, ...data }); if (this.events.length > 400) this.events.shift(); }
@@ -22,14 +22,17 @@ export class World {
     for (const s of this.systems) s.update(dt);
     for (const u of this.units) u.update(dt);
     for (const p of this.projectiles) p.update(dt);
-    this.projectiles = this.projectiles.filter(p => !p.dead);
+    this.projectiles = this.projectiles.filter(p => !p.dead); if (this.shrouds.length) this.shrouds = this.shrouds.filter(z => this.time < z.until);
   }
 
-  /** Everyone spells can hit. Towers only take basic attacks, so they are left out here and found in `targets`. */
-  enemies(of) { return this.units.filter(u => u.team !== of.team && u.alive && !u.isStructure); }
-  targets(of) { return this.units.filter(u => u.team !== of.team && u.alive && this.visible(u, of.team)); }
+  /** Everyone spells can hit. Towers and `basicOnly` units (Hadal's jelly) only take basic attacks, so they are left out here and found in `targets`. */
+  enemies(of) { return this.units.filter(u => u.team !== of.team && u.alive && !u.isStructure && !u.basicOnly); }
+  targets(of) { return this.units.filter(u => u.team !== of.team && u.alive && !u.locked && this.visible(u, of.team)); }
   /** Brush hides whoever stands in it until an enemy steps into the same patch, or for a second after they hurt someone. */
-  visible(u, team) { return u.team === team || !(u.brush >= 0) || this.time < (u.revealedUntil ?? 0) || this.units.some(o => o.team === team && o.alive && o.brush === u.brush); }
+  visible(u, team) { return u.team === team || (!this.shrouded(u, team) && this.uncovered(u, team)); }
+  /** A zone of darkness { team, pos, r, sight, until } hides its owner's side: nobody outside sees in, and inside only what is within `sight`. Hurting someone does not give them away. */
+  shrouded(u, team) { return this.shrouds.some(z => z.team === u.team && dist(u.pos, z.pos) <= z.r && !this.units.some(o => o.team === team && o.alive && dist(o.pos, z.pos) <= z.r && dist(o.pos, u.pos) <= z.sight)); }
+  uncovered(u, team) { return !(u.brush >= 0) || this.time < (u.revealedUntil ?? 0) || this.units.some(o => o.team === team && o.alive && o.brush === u.brush); }
   /** A line for the player, shown in the middle of the screen for a moment. */
   note(text) { this.notes.push({ text, at: this.time }); this.log('note', { text }); }
   inRadius(of, at, r) { return this.enemies(of).filter(u => dist(u.pos, at) <= r); }
@@ -41,11 +44,11 @@ export class World {
 
   /** League mitigation: damage x 100 / (100 + resist). Returns the damage dealt. */
   damage(source, target, amount, type = 'physical', label = '') {
-    if (!target.alive) return 0;
+    if (!target.alive || target.safe) return 0;
     const resist = type === 'physical' ? target.armor : type === 'magic' ? target.mr : 0;
     const dealt = amount * 100 / (100 + resist);
-    if (source) source.revealedUntil = this.time + 1; target.takeDamage(dealt, source); if (!source || source.isChampion || target.isChampion) this.fx.damageNumber(target, dealt, type);
-    this.log('damage', { target: target.name, dealt, kind: type, label, hp: target.hp });
+    if (source) source.revealedUntil = this.time + 1; if (source?.isChampion && target.isChampion) { source.struckChampionAt = this.time; for (const u of this.units) if (u.isMinion && u.team === target.team) u.help(source); } target.takeDamage(dealt, source); if (!source || source.isChampion || target.isChampion) this.fx.damageNumber(target, dealt, type);
+    this.record?.add(source, target, dealt, label); this.log('damage', { target: target.name, dealt, kind: type, label, hp: target.hp });
     return dealt;
   }
   /** A shot that follows its target. The view reads `share` (0 at the muzzle, 1 at the target). */

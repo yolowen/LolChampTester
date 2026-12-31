@@ -1,0 +1,2 @@
+import fs from 'fs';const g={};for(const l of fs.readFileSync(0,'utf8').split('\n').filter(x=>x[0]==='{')){const r=JSON.parse(l);(g[r.who]??=[]).push(r);}
+for(const [w,a] of Object.entries(g)){const s=k=>a.reduce((x,r)=>x+r[k],0);console.log(w.padEnd(8),a.length+' matches','kills '+s('k')+':'+s('d'),'level lead '+(s('lv')/a.length).toFixed(1),'minions '+(s('cs')/a.length).toFixed(0),'dealt '+Math.round(s('dealt')/a.length),'taken '+Math.round(s('taken')/a.length),'attacks '+Math.round(100*s('att')/s('dealt'))+'%','both halves '+Math.round(100*s('both')/s('dealt'))+'%');}

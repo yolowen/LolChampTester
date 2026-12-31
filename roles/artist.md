@@ -1,4 +1,8 @@
+> NEW CHAMPION? Read `docs/CHAMPION_STANDARDS.md` first: the Core, then your chapter. The palette below is Borea's alone.
+
 # Artist — colour, texture, surfacing (in Blender, judged in the browser game)
+**Everything below describes BOREA's materials and files.** For Hadal see `docs/HADAL_MODEL.md`; a new champion gets its own palette from its sentence (standards, chapter 3).
+
 Owns materials, vertex colour (`BodyColC`), UVs, textures, the aurora wing texture (`WingTexB`) and feather card tinting
 (material `FeatherCard` / per-instance attribute). Makes sure the mesh is ready to take colour (UV seams, resolution) and that
 proportions hold once coloured. Body and colour are LOCKED (BRIEF): no new colour direction without yolowen.

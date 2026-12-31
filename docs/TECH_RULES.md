@@ -1,5 +1,6 @@
 # TECH_RULES — Blender 5.2 on yolowen's PC, learned the hard way
 Scripting goes through the Blender MCP connector; put results in `result`. Save with `bpy.ops.wm.save_mainfile()` after each step.
+**Unreal is retired (2026-12-21).** The lines below about FBX, UE5 and the Unreal MCP are history. The game export is `scripts/export_web_glb.py` (docs/WEB.md); Hadal's is `scripts/export_hadal_glb.py`. Hadal's own Blender gotchas are in `docs/HADAL_MODEL.md`.
 
 - Geometry-nodes inputs: set via `md.properties.inputs['Socket_N']['value']`, ALWAYS as Python floats (`2000.0`).
   An int silently deletes the `value` key and the input stops applying. Then call `obj.update_tag()`.
@@ -186,3 +187,7 @@ plain `FeatherScatter` has `Tip` on Socket_7, set it directly. The card mesh's o
   level on a nose-down body, turns edge-on and vanishes; pitch the wing bones back (-32 deg in `dive`). Claws only show if they pass outside or ahead of the head.
   `P.LS[leg]` stretches a limb uniformly about its shoulder (leg_ik3 solves for it); keep it at 1.0 on a paw that is taking weight. The supporting forepaw must
   follow its shoulder in a hard twist or its IK runs out of reach and pops. Run clips in parallel Blenders (about a minute for all nine).
+- Bodies that choose their own clips (Hadal, 2026-12-24): crossfading two MOVING clips flips a hand or weapon that is about half a turn away, because the short way round is chosen anew every picture. Use `Melt` (`hadalmodel.js`): measure the difference once at the cut, fade it out along that path. Lay procedural bends (`hadalturn.js`) on top last and take them off first.
+- Every clip of such a model needs the same tracks (sizes too), or a bone keeps a stretched value from the clip before. Export 120 keys a second with `--fps 120`, or they play at the wrong speed.
+- A scene run by `game_shots.mjs` must fetch a module by the address the page really loaded (`performance.getEntriesByType('resource')`), not by its plain path: after an edit the plain path is a second copy.
+- Ground discs under a floating body lie low (y 3 to 5) or they hide his hem.

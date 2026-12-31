@@ -1,0 +1,63 @@
+import * as THREE from 'three';
+import { NOISE, END, PRE, clamp, soft, out, U, chance, run, place, specks } from './hadalw.js';
+/** Hadal's Q, both presses (yolowen, 2026-12-29: "I'd go with 2, the ray. It's the least visually busy of the lot... this is the bread and butter spell"). One quiet shape each, gone fast. His (yolowen, 2026-12-30: "dark energy surrounds his spear as he sends it out, and lingers for a moment after the strike"): it gathers on the lance itself, shoots out wound round it, and hangs in the air, unwinding, while he takes the lance back. The jelly's: one beam like a lighthouse's, as wide as the hit where the jelly is, narrow where it has been. */
+export const flat = (x, z0, z1) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-x, 0, z0, x, 0, z0, -x, 0, z1, x, 0, z1], 3)); g.setIndex([0, 2, 1, 1, 2, 3]); return g; };
+export const PV = 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+
+/** A tube round an axis, y from 0 to 1 along it. */
+const tube = (n, m) => new THREE.CylinderGeometry(1, 1, 1, n, m, true).translate(0, 0.5, 0);
+/** Dark energy on the lance: licks of it round the shaft and the coral, blown back toward his hand. In the lance's own space (butt -1, tip 1.7), so it goes wherever the lance goes. */
+const LICK_V = `uniform float uT, uGrow; varying vec3 vQ; varying float vS, vUp; ${NOISE}
+void main() { float s = position.y, y = mix(-0.55, 2.05, s), head = exp(-pow((y - 0.95) / 0.42, 2.0)), tip = 1.0 - smoothstep(1.45, 2.05, y), r = (0.085 + 0.25 * head + 0.05 * smoothstep(0.3, 1.6, y)) * tip * smoothstep(-0.55, -0.2, y); vec2 n = position.xz; float lump = n2(n * 1.7 + vec2(s * 5.0 - uT * 9.0, s * 3.0 + uT * 4.0)); vQ = vec3(n, s); vS = s; r *= (0.72 + 0.75 * lump) * uGrow;
+  vUp = normalize(mat3(modelMatrix) * vec3(n.x, 0.0, n.y)).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(n.x * r, y, n.y * r, 1.0); }`;
+const LICK_F = `uniform float uT, uTorn, uHot; varying vec3 vQ; varying float vS, vUp; ${NOISE}
+void main() { float st = n2(vQ.xy * 2.6 + vec2(vS * 4.0 + uT * 7.0, vS * 9.0 + uT * 11.0)) * 0.62 + n2(vQ.xy * 5.5 + vec2(vS * 11.0 + uT * 12.0, -vS * 7.0)) * 0.38, d = st - 0.53 - uTorn; if (d < 0.0) discard; vec3 c = mix(vec3(0.012, 0.007, 0.026), vec3(0.055, 0.027, 0.17), clamp(0.5 + 0.5 * vUp, 0.0, 1.0) * st); c = mix(c, vec3(2.5, 0.12, 0.42), smoothstep(0.040, 0.0, d) * uHot) + vec3(0.16, 0.08, 0.48) * smoothstep(0.09, 0.03, d) * 0.5; gl_FragColor = vec4(c, 1.0);${END}`;
+const licks = () => { const m = new THREE.Mesh(tube(20, 44), new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: LICK_V, fragmentShader: LICK_F, uniforms: U({ uT: 0, uGrow: 0, uTorn: 0, uHot: 1 }) })); m.frustumCulled = false; return m; };
+/** The bolt: three strands wound round the way of the lance, from his hand to the end of the hit, as thick as the hit is wide. uTorn eats them, uLoose lets them unwind. */
+const BOLT_V = `uniform float uL, uW, uHead, uLoose; varying vec2 vQ; varying float vUp; void main() { float s = position.y * uHead, y = position.y, f = y < 0.70 ? mix(0.20, 1.0, pow(y / 0.70, 1.6)) : pow(max(0.0, (1.0 - y) / 0.30), 0.72), r = uW * f * (1.0 + 0.40 * uLoose); vec3 way = mix(vec3(24.0, 134.0, 40.0), vec3(4.0, 84.0, uL), s); way.y += 34.0 * uLoose * (0.4 + s); vQ = vec2(atan(position.x, position.z), s); vUp = position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(way + vec3(position.x * r, position.z * r * 0.85, 0.0), 1.0); }`;
+const BOLT_F = `uniform float uSpin, uLoose, uTorn, uHot, uTail; varying vec2 vQ; varying float vUp; ${NOISE}
+void main() { float s = vQ.y, w = fract(vQ.x / 6.2831853 * 3.0 + s * (2.5 - 0.7 * uLoose) - uSpin), band = abs(w - 0.5) * 2.0, along = n2(vec2(w * 11.0, s * 5.0 - uSpin * 3.0)) * 0.5 + n2(vec2(w * 30.0, s * 13.0 - uSpin * 5.0)) * 0.5, dust = h1(floor(vec2(w * 26.0, s * 170.0))), d = 0.60 - 0.20 * uLoose - band + (along - 0.5) * 1.15 - (0.25 + 0.75 * dust) * uTorn * 1.2 - 1.1 * smoothstep(uTail, uTail - 0.30, s); if (d < 0.0) discard;
+  float up = 0.5 + 0.5 * vUp; vec3 c = mix(vec3(0.010, 0.006, 0.022), vec3(0.060, 0.030, 0.19), up * up * along * 1.4); c = mix(c, vec3(0.22, 0.11, 0.62), smoothstep(0.09, 0.0, d) * 0.42); float edge = exp(-pow((w - 0.66) / 0.055, 2.0)) + 0.35 * smoothstep(0.07, 0.0, d); c += vec3(2.6, 0.12, 0.42) * edge * uHot * smoothstep(0.02, 0.3, s); gl_FragColor = vec4(gl_FrontFacing ? c * 0.5 : c * 0.85, 1.0);${END}`;
+const bolt = (l, w) => new THREE.Mesh(tube(36, 72), new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: BOLT_V, fragmentShader: BOLT_F, uniforms: U({ uL: l, uW: w, uHead: 0, uLoose: 0, uSpin: 0, uTorn: 0, uHot: 1, uTail: -1 }) }));
+/** Smoke round the bolt: dark, thickest along the middle, nothing at its rim. */
+const HAZE_V = BOLT_V.replace('varying float vUp;', 'varying float vUp, vFace;').replace('vUp = position.z;', 'vUp = position.z; vec3 n_ = normalize(mat3(modelMatrix) * vec3(position.x, position.z, 0.0)), a_ = normalize(mat3(modelMatrix) * vec3(0.0, -0.10, 1.0)), e_ = vec3(0.0, 0.829, 0.559); e_ = normalize(e_ - a_ * dot(e_, a_)); vFace = dot(n_, e_);').replace('uW * f', 'uW * 1.25 * f');
+const HAZE_F = `uniform float uA, uTail, uSpin; varying vec2 vQ; varying float vUp, vFace; ${NOISE}
+void main() { float s = vQ.y, n = n2(vec2(vQ.x * 1.6, s * 7.0 - uSpin * 2.0)) * 0.6 + n2(vec2(vQ.x * 3.7, s * 17.0 - uSpin * 3.0)) * 0.4, a = pow(clamp(vFace, 0.0, 1.0), 1.7) * (0.45 + 0.75 * n) * uA * smoothstep(uTail - 0.25, uTail + 0.1, s); gl_FragColor = vec4(mix(vec3(0.020, 0.010, 0.055), vec3(0.10, 0.045, 0.30), n * 0.7) * a, a);${END}`;
+const haze = (l, w) => new THREE.Mesh(tube(36, 48), new THREE.ShaderMaterial({ ...PRE, side: THREE.BackSide, vertexShader: HAZE_V, fragmentShader: HAZE_F, uniforms: U({ uL: l, uW: w, uHead: 0, uLoose: 0, uSpin: 0, uA: 0, uTail: -1 }) }));
+/** What it throws on the ground: a dark stain, exactly as wide and long as the hit. */
+const STAIN_F = `uniform float uL, uW, uA, uHead; varying vec2 vP; ${NOISE}
+void main() { float s = vP.y / uL; if (s > uHead || s < 0.0) discard; float w = uW * (0.25 + 0.75 * smoothstep(-0.02, 0.40, s)) * sqrt(1.0 - pow(clamp((s / uHead - 0.80) / 0.20, 0.0, 1.0), 2.0)), n = n2(vP * 0.10) * 0.5 + h1(floor(vP * 0.45)) * 0.5, d = w - abs(vP.x) - n * w * 0.30; if (d < 0.0) discard; float a = smoothstep(0.0, 16.0, d) * uA; gl_FragColor = vec4(mix(vec3(0.07, 0.035, 0.20), vec3(0.014, 0.008, 0.032), smoothstep(0.0, 22.0, d)) * a, a);${END}`;
+const stain = (l, w) => new THREE.Mesh(flat(w * 1.05, 0, l), new THREE.ShaderMaterial({ ...PRE, vertexShader: PV, fragmentShader: STAIN_F, uniforms: U({ uL: l, uW: w, uA: 0, uHead: 0 }) }));
+
+const lances = new WeakMap(), lance = (fx, u) => { const root = fx.glow?.stage.views.get(u)?.root; if (!root) return null; if (!lances.get(root)) { let b = null; root.traverse(o => { if (o.isBone && o.name === 'trident') b = o; }); if (b) lances.set(root, b); } return lances.get(root) ?? null; };
+/** From the press on: it gathers on the lance while he draws back, burns while he strikes, and goes out as he takes it home. Broken off before the strike (stunned, fallen), it is gone at once. */
+export function charge(fx, u, T) {
+  const bone = lance(fx, u); if (!bone) return; const m = licks(), v = m.material.uniforms, life = T + 0.62, root = fx.glow.stage.views.get(u).root; let off = null, e; m.onBeforeRender = () => m.matrixWorld.copy(bone.matrixWorld);
+  e = run(fx, m, life, t => { if (off === null && (!u.alive || (t < T - 0.02 && u.stunned))) off = t; const gone = off === null ? 0 : clamp((t - off) / 0.10); m.visible = root.visible && gone < 1; if (gone >= 1 && e) e.life = 0; v.uT.value = t; v.uGrow.value = out(t / (T * 0.8)) * (1 + 0.35 * soft(T - 0.05, T, t) * (1 - soft(T + 0.05, T + 0.3, t))); v.uHot.value = 0.35 + 0.65 * soft(T * 0.4, T, t) * (1 - soft(T + 0.2, life, t)); v.uTorn.value = 0.30 * (1 - soft(0, T * 0.7, t)) + 0.55 * soft(T + 0.16, life, t) + gone; }, 3);
+}
+/** The strike: out to its full length in a twentieth of a second, for everyone on the line is hit at once. The bright edge is gone soon after: what still hangs there hurts nobody. */
+export function thrust(fx, from, to, w) {
+  const l = Math.hypot(to.x - from.x, to.z - from.z), dir = { x: (to.x - from.x) / l, z: (to.z - from.z) / l }, T = 0.92;
+  const b = place(bolt(l * 1.03, w * 0.92), from.x, from.z, dir), u = b.material.uniforms, light = fx.lit ? fx.glow.light(0xff2a5a) : null;
+  run(fx, b, T, t => { u.uHead.value = 0.35 + 0.65 * out(t / 0.045); u.uSpin.value = 1.5 * out(t / 0.5) + 0.25 * t; u.uLoose.value = soft(0.10, T, t); u.uTorn.value = 0.95 * soft(0.12, T * 0.96, t); u.uTail.value = -0.1 + 0.75 * soft(0.16, 0.80, t); u.uHot.value = 1 - 0.85 * soft(0.12, 0.42, t); light?.(from.x + dir.x * l * 0.7, 120, from.z + dir.z * l * 0.7, 4 * soft(0, 0.04, t) * (1 - soft(0.06, 0.40, t))); });
+  const h = place(haze(l * 1.03, w * 0.92), from.x, from.z, dir), q = h.material.uniforms; run(fx, h, T, t => { for (const k of ['uHead', 'uLoose', 'uSpin']) q[k].value = u[k].value; q.uTail.value = u.uTail.value - 0.1; q.uA.value = 0.80 * soft(0, 0.04, t) * (1 - soft(0.25, T, t)); }, 3);
+  const c = place(stain(l * 1.03, w * 1.10), from.x, from.z, dir), v = c.material.uniforms; c.position.y = 7; run(fx, c, 0.6, t => { v.uHead.value = clamp(0.3 + t / 0.05); v.uA.value = 0.62 * (1 - soft(0.18, 0.6, t)); }, 1);
+  const g = place(specks(fx.glow?.px, 80, i => { const s = 0.25 + 0.75 * chance(i), a = 6.2832 * chance(i + 400), R = w * 0.7 * (0.4 + 0.6 * s), f = 22 + 46 * chance(i + 220); return [Math.cos(a) * R, 120 - 40 * s + Math.sin(a) * R * 0.8, l * s, Math.cos(a) * f, 14 + 26 * chance(i + 90), 10 + 50 * chance(i + 300), 0.34 + 0.34 * chance(i + 70), 0.04 * s + 0.30 * chance(i + 610) ** 2, 2.6 + 4.2 * chance(i + 500) ** 3]; }), from.x, from.z, dir); run(fx, g, T, t => { g.material.uniforms.uT.value = t; });
+}
+
+/** The beam, lying on the ground from uTail to uHead: its front is the round front of the hit. Deep wine-red under it, inside the hit only, or the light drowns on the sunlit lane. */
+const RAY_F = `uniform float uW, uHead, uTail, uA; varying vec2 vP;
+void main() { float z = vP.y, t = clamp((z - uTail) / max(1.0, uHead - uW - uTail), 0.0, 1.0), w = uW * mix(0.07, 1.0, t), x = abs(vP.x) / w, end = length(vec2(vP.x, max(0.0, z - uHead + uW))) / uW, e = max(x, end); if (z < uTail || e > 1.0) discard; float front = smoothstep(1.0, 0.62, end), near = smoothstep(0.0, 0.10, t) * smoothstep(1.0, 0.93, x) * front * uA, core = exp(-x * x * 16.0), rays = pow(0.5 + 0.5 * cos(vP.x / w * 11.0), 3.0) * exp(-x * x * 1.6);
+  float ivory = min(1.2, core * 0.75 + rays * 0.42 + 0.12), edge = 1.0 - min(1.0, ivory), dark = 0.80; gl_FragColor = vec4((vec3(1.0, 0.80, 0.50) * ivory * 1.9 + vec3(0.74, 0.035, 0.055) * edge * 0.85 + vec3(0.030, 0.004, 0.012) * dark) * near, max(dark, min(0.97, ivory)) * near);${END}`;
+const beam = (l, w) => new THREE.Mesh(flat(w, 0, l + w), new THREE.ShaderMaterial({ ...PRE, vertexShader: PV, fragmentShader: RAY_F, uniforms: U({ uW: w, uHead: 0, uTail: 0, uA: 0 }) }));
+const LONG = 480, FADE = 0.34;
+/** It goes by where the jelly really is, and dies away as soon as that flight is over: there, called back, put out, or he fell. */
+export function sent(fx, j, to, w, speed) {
+  const from = { ...j.pos }, l = Math.hypot(to.x - from.x, to.z - from.z); if (l < 1) return; const dir = { x: (to.x - from.x) / l, z: (to.z - from.z) / l }, m = place(beam(l, w), from.x, from.z, dir), u = m.material.uniforms, light = fx.lit ? fx.glow.light(0xffd2a0) : null, T = l / speed + 0.05 + FADE; let flight, over = null, s = 0; m.position.y = 9;
+  run(fx, m, T, t => {
+    if (t > 0) { flight ??= j.swim ?? 'none'; if (over === null) { if (j.alive && (j.swim === flight || !j.swim)) s = Math.max(s, Math.min(l, (j.pos.x - from.x) * dir.x + (j.pos.z - from.z) * dir.z)); if (j.swim !== flight || !j.alive || !j.owner.alive) over = t; } }
+    const gone = over === null ? 0 : clamp((t - over) / FADE), tail = Math.max(0, s - LONG); u.uHead.value = s + w; u.uTail.value = tail + (s - tail) * 0.92 * gone * gone; u.uA.value = soft(0, 0.05, t) * (1 - soft(0.15, 1, gone)); light?.(from.x + dir.x * s, 150, from.z + dir.z * s, 5 * soft(0, 0.05, t) * (1 - soft(0, 0.9, gone)));
+  }, 1);
+}
+/** One of each, for the graphics card to learn before the first spell (`ready` in hadalfx.js). */
+export const kinds = px => [licks(), bolt(1, 1), haze(1, 1), stain(1, 1), specks(px, 1, () => [0, 0, 0, 0, 0, 0, 1, 0, 1]), beam(1, 1)];

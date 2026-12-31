@@ -58,24 +58,24 @@ export class LaneView {
     if (kind === 'siege') { this.lights.flash(x, y, z, 130, FIRE, 1.1, 0.26, 1.6); this.lights.flash(x, y, z, 60, WHITE, 0.9, 0.12, 1.4); this.chips(x, y, z, 9, 260, 9); this.dust(t.pos.x, t.pos.z, 90, 9, 8, 26, 0.8); }
     if (kind === 'tower') {
       this.lights.flash(x, y, z, 210, hue, 1.3, 0.34, 1.5); this.lights.flash(x, y, z, 90, WHITE, 1.2, 0.16, 1.6); this.chips(x, y, z, 12, 340, 10, [...STONES.slice(0, 2), hue, pale]); this.dust(t.pos.x, t.pos.z, 110, 10, 8, 26, 0.8); this.fx.ring(t.pos, 30, 135, hue.getHex(), 0.4); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; this.lights.flash(x + Math.sin(a) * 60, y + R(-30, 50), z + Math.cos(a) * 60, R(14, 26), pale, 1.2, R(0.25, 0.5), 0.2); }
-      if (t.isChampion) this.fx.shake(8); if (this.fx.lit && t.isChampion) { const lamp = this.fx.glow.light(hue); this.fx.shine(new THREE.Group(), 0.35, q => lamp(x, 120, z, 8 * (1 - q) ** 2)); }
+      if (this.fx.lit && t.isChampion) { const lamp = this.fx.glow.light(hue); this.fx.shine(new THREE.Group(), 0.35, q => lamp(x, 120, z, 8 * (1 - q) ** 2)); }
     }
   }
   /** A tower breaks: the crystal bursts, the crown and shaft crash down through their own dust, stones roll into the lane. */
   towerDown(u) {
     this.sound.towerDown(u);
-    const { x, z } = u.pos, hue = HUE[u.team], pale = PALE[u.team], fx = this.fx; this.lights.flash(x, 565, z, 620, hue, 1.6, 0.7, 1.3); this.lights.flash(x, 565, z, 260, WHITE, 1.5, 0.35, 1.8); this.chips(x, 565, z, 26, 520, 15, [hue, pale, pale, WHITE]);
-    for (let i = 0; i < 26; i++) { const a = R(0, TAU), r = R(60, 330); this.lights.flash(x + Math.sin(a) * r, 565 + R(-180, 180), z + Math.cos(a) * r, R(20, 46), pale, 1.4, R(0.4, 1.1), 0.2); }
-    fx.ring(u.pos, 60, 520, hue.getHex(), 0.7); fx.shake(18); if (fx.lit) { const lamp = fx.glow.light(hue); fx.shine(new THREE.Group(), 0.8, q => lamp(x, 420, z + 60, 22 * (1 - q) ** 2)); } (this.falls ??= []).push({ u, next: 0.15, thud: false });
+    const { x, z } = u.pos, hue = HUE[u.team], pale = PALE[u.team], fx = this.fx, Y = u.isCrystal ? 285 : 565; this.lights.flash(x, Y, z, u.isCrystal ? 900 : 620, hue, 1.6, 0.7, 1.3); this.lights.flash(x, Y, z, 260, WHITE, 1.5, 0.35, 1.8); this.chips(x, Y, z, 26, 520, 15, [hue, pale, pale, WHITE]);
+    for (let i = 0; i < 26; i++) { const a = R(0, TAU), r = R(60, 330); this.lights.flash(x + Math.sin(a) * r, Y + R(-180, 180), z + Math.cos(a) * r, R(20, 46), pale, 1.4, R(0.4, 1.1), 0.2); }
+    fx.ring(u.pos, 60, 520, hue.getHex(), 0.7); if (fx.lit) { const lamp = fx.glow.light(hue); fx.shine(new THREE.Group(), 0.8, q => lamp(x, 420, z + 60, 22 * (1 - q) ** 2)); } (this.falls ??= []).push({ u, next: 0.15, thud: false });
   }
   collapse() {
     this.falls = (this.falls ?? []).filter(f => { const { u } = f, t = u.now - u.diedAt, { x, z } = u.pos; if (u.alive || t > 1.9) return false;
-      if (t >= f.next) { f.next = t + 0.09; const a = R(0, TAU), h = Math.max(60, 460 * (1 - t / 1.3)); this.chips(x + Math.sin(a) * 90, h, z + Math.cos(a) * 90, 4, 260, 24); this.dust(x, z, 230, 7, 20, 60, 1.3); if (t < 1.3) this.fx.shake(5); }
-      if (!f.thud && t > 1.28) { f.thud = true; this.fx.shake(22); this.chips(x, 90, z, 34, 520, 26); this.dust(x, z, 460, 34, 16, 78, 1.7); this.fx.ring(u.pos, 120, 620, 0xe8dcc0, 0.7); } return true; });
+      if (t >= f.next) { f.next = t + 0.09; const a = R(0, TAU), h = Math.max(60, 460 * (1 - t / 1.3)); this.chips(x + Math.sin(a) * 90, h, z + Math.cos(a) * 90, 4, 260, 24); this.dust(x, z, 230, 7, 20, 60, 1.3); }
+      if (!f.thud && t > 1.28) { f.thud = true; this.chips(x, 90, z, 34, 520, 26); this.dust(x, z, 460, 34, 16, 78, 1.7); this.fx.ring(u.pos, 120, 620, 0xe8dcc0, 0.7); } return true; });
   }
   fallen(u) {   // Kit goes down: the wings come apart into light and feathers
     const { x, z } = u.pos, y = 90 + u.height + (u.hover ?? 0), dyes = [C(0x1fe873), C(0x12b4ff), C(0xff4fa8), C(0x7440ff), WHITE]; for (let i = 0; i < 34; i++) this.stones.add({ x: x + R(-60, 60), y: y + R(-40, 60), z: z + R(-60, 60), vx: R(-150, 150), vy: R(80, 330), vz: R(-150, 150), g: 260, size: R(5, 12), life: R(0.9, 1.7), color: i % 3 ? WHITE : dyes[i % 5] });
-    for (let i = 0; i < 40; i++) { const a = R(0, TAU), r = R(10, 170); this.lights.flash(x + Math.sin(a) * r, y + R(-60, 200), z + Math.cos(a) * r, R(16, 40), dyes[i % 5], 1.3, R(0.4, 1.3), 0.2); } this.lights.flash(x, y, z, 300, dyes[1], 1.1, 0.5, 1.5); this.lights.flash(x, y, z, 150, WHITE, 1.1, 0.25, 1.6); this.fx.shake(12); this.fx.ring(u.pos, 40, 300, 0x9fe8ff, 0.6);
+    for (let i = 0; i < 40; i++) { const a = R(0, TAU), r = R(10, 170); this.lights.flash(x + Math.sin(a) * r, y + R(-60, 200), z + Math.cos(a) * r, R(16, 40), dyes[i % 5], 1.3, R(0.4, 1.3), 0.2); } this.lights.flash(x, y, z, 300, dyes[1], 1.1, 0.5, 1.5); this.lights.flash(x, y, z, 150, WHITE, 1.1, 0.25, 1.6); this.fx.ring(u.pos, 40, 300, 0x9fe8ff, 0.6);
     if (!this.fx.lit) return; const { glow } = this.fx, lamp = glow.light(0x5ad0ff), g = new THREE.Group(), p = (a, r, h) => V(Math.sin(a) * r, h, Math.cos(a) * r), dye = [0x1fe873, 0x12b4ff, 0xff4fa8, 0x7440ff, 0xffffff];
     const soul = [0, 1, 2, 3].map(i => glow.ribbon(Array.from({ length: 30 }, (_, j) => { const t = j / 29; return p(i / 4 * TAU + 5.2 * t, 95 - 75 * t, 10 + 430 * t); }), 30, { a: dye[i], b: 0x7440ff, shape: [0.6, 0.5] })), dust = glow.motes(Array.from({ length: 120 }, (_, i) => { const a = R(0, TAU), r = R(10, 110), late = R(0, 0.25); return { p: p(a, r, R(20, 180)), v: p(a, R(20, 130), R(120, 420)), size: R(20, 52), color: dye[i % 5], from: late, to: R(0.6, 1) }; }));
     g.add(...soul, dust); g.position.set(x, 0, z); this.fx.shine(g, 1.3, q => { soul.forEach(m => m.show(Math.max(0, q * 1.6 - 0.6), Math.max(0.001, Math.min(1, q * 2.2)), (1 - q) ** 0.8)); dust.show(q); lamp(x, y, z, 14 * (1 - q) ** 2); });
@@ -93,7 +93,7 @@ export class LaneView {
   }
   /** Close to the enemy tower its reach shows on the ground; when it aims at Kit the ring turns red and a beam and a spinning mark show who is in trouble. */
   aim(world, kit) {
-    const t = world.lane?.towers.find(u => u.team !== kit.team && u.alive), d = t && kit.alive ? Math.hypot(kit.pos.x - t.pos.x, kit.pos.z - t.pos.z) : 1e9, reach = RULES.tower.range + kit.radius, on = t?.target === kit; this.heat += ((on ? 1 : 0) - this.heat) * 0.2; const near = clamp((reach + 330 - d) / 280), m = this.range.material;
+    const from = u => Math.hypot(kit.pos.x - u.pos.x, kit.pos.z - u.pos.z), t = world.lane?.towers.filter(u => u.team !== kit.team && u.alive).sort((a, b) => from(a) - from(b))[0], d = t && kit.alive ? Math.hypot(kit.pos.x - t.pos.x, kit.pos.z - t.pos.z) : 1e9, reach = RULES.tower.range + kit.radius, on = t?.target === kit; this.heat += ((on ? 1 : 0) - this.heat) * 0.2; const near = clamp((reach + 330 - d) / 280), m = this.range.material;
     this.range.visible = near > 0.01; if (this.range.visible) { this.range.position.set(t.pos.x, 5, t.pos.z); this.range.scale.set(reach, 1, reach); m.color.setHex(0xffd9a0).lerp(HUE.red, 0.25 + 0.75 * this.heat); m.opacity = near * (0.42 + 0.5 * this.heat); }
     this.beam.visible = this.mark.visible = on || this.heat > 0.05; if (this.beam.visible) { const a = PX.set(t?.pos.x ?? 0, 565, t?.pos.z ?? 0).clone(), b = V(kit.pos.x, chest(kit), kit.pos.z), l = a.distanceTo(b), w = 2.2 + 1.2 * Math.sin(this.time * 24); this.beam.position.copy(a); this.beam.quaternion.setFromUnitVectors(V(0, 1, 0), b.sub(a).normalize()); this.beam.scale.set(w, l, w); this.beam.material.color.copy(HUE.red); this.beam.material.opacity = 0.75 * this.heat;
       this.mark.position.set(kit.pos.x, 8, kit.pos.z); this.mark.rotation.y = this.time * 2.4; this.mark.scale.setScalar(96 + 8 * Math.sin(this.time * 10)); this.mark.material.color.copy(HUE.red); this.mark.material.opacity = 0.9 * this.heat; }
@@ -102,7 +102,7 @@ export class LaneView {
     this.time += dt; const on = !!world?.lane; this.root.visible = true;
     if (on) { this.sound.update(world, kit); this.legion.update(dt, world, this.stage.scenery?.heightAt, hovered); this.drawShots(world, dt); this.aim(world, kit); this.collapse();
       for (const u of world.units) if (u.isMinion && !u.alive && !u.dusted) { u.dusted = true; this.dust(u.pos.x, u.pos.z, u.radius * 2, u.kind === 'siege' ? 12 : 5, 8, u.kind === 'siege' ? 30 : 18, 0.8); this.chips(u.pos.x, 60, u.pos.z, u.kind === 'siege' ? 12 : 5, 230, u.kind === 'siege' ? 11 : 7); this.lights.flash(u.pos.x, 80, u.pos.z, u.lastHit ? 130 : 80, u.lastHit ? C(0xffd060) : HUE[u.team], 0.9, 0.3, 1.5); }
-      for (const u of world.lane.towers) { const t = this.stage.scenery?.towers?.find(q => (q.team === 'ally') === (u.team === 'blue')); if (!t) continue; const since = u.alive ? 9 : u.now - u.diedAt, rise = u.risenAt ? clamp((u.now - u.risenAt) / 1.7) : 1, stand = u.alive ? out(rise) : 1 - clamp((since - 0.18) / 1.12) ** 2; t.show(stand, Math.max(0, 1 - (u.now - u.shotAt) / 0.5) + (u.target ? 0.25 : 0), since < 1.4 || rise < 1, u.alive); if (u.alive && rise < 1 && Math.random() < dt * 30) this.dust(u.pos.x, u.pos.z, 260, 3, 12, 46, 1); }
+      for (const u of world.lane.structures) { const t = this.stage.scenery?.towers?.find(q => q.spot === u.spot); if (!t) continue; const since = u.alive ? 9 : u.now - u.diedAt, rise = u.risenAt ? clamp((u.now - u.risenAt) / 1.7) : 1, stand = u.alive ? out(rise) : 1 - clamp((since - 0.18) / 1.12) ** 2; t.show(stand, Math.max(0, 1 - (u.now - (u.shotAt ?? -9)) / 0.5) + (u.target ? 0.25 : 0), since < 1.4 || rise < 1, u.alive); if (u.alive && rise < 1 && Math.random() < dt * 30) this.dust(u.pos.x, u.pos.z, 260, 3, 12, 46, 1); }
     } else { for (const k of Object.values(this.legion.kinds)) k.mesh.visible = false; this.balls.visible = this.shards.visible = this.range.visible = this.beam.visible = this.mark.visible = false; }
     this.stones.update(dt); this.puffs.update(dt); this.lights.update(dt);
   }

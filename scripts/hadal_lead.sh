@@ -1,0 +1,10 @@
+#!/bin/bash
+# hadal_lead.sh - storyboard of the tether in his movement. poses: bash scripts/hadal_lead.sh poses     sheet (needs the game running): bash scripts/hadal_lead.sh sheet [out.jpg] [frame,frame such as 11,24]
+cd "$(dirname "$0")/.."; B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"; O=review/hadal_ideas; export OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 PYTHONDONTWRITEBYTECODE=1
+if [ "$1" = poses ]; then
+  "$B" -b -t 8 hadal.blend --python-exit-code 3 --python scripts/hadal_lead_poses.py -- save $O/_new_lead.blend lead < /dev/null 2>&1 | grep "saved\|Error" | cut -c1-300
+  "$B" -b -t 8 $O/_new_lead.blend --python-exit-code 3 --python scripts/export_hadal_glb.py -- --out $O/_new_lead.glb --fps 30 < /dev/null 2>&1 | grep "^exported\|Error" | cut -c1-300
+  [ -s $O/_new_lead.glb ] && mv -f $O/_new_lead.blend $O/lead.blend && mv -f $O/_new_lead.glb $O/lead.glb; ls -l $O | grep lead; exit; fi
+T=$(mktemp -d); mkdir -p review/hadal_lead; { echo "globalThis.BOARD = 'lead'; globalThis.ONLY = '$3'.split(',').filter(Boolean);"; sed '/^\/\/ ---- drawing/,$d' scripts/hadal_ideas_scene.js; sed '/^const o = cv/,$d' scripts/hadal_heartjelly_scene.js
+  sed '/^\/\/ cam: angle/,$d' scripts/hadal_board_scene.js | sed 's/ IW2 = 330, IH2 = 246,//; 1a let IW2 = 400, IH2 = 300;'; cat scripts/hadal_lead_scene.js; sed -n '/^const rows = /,$p' scripts/hadal_board_scene.js | sed "s/globalThis.BOARD === 'idle' ? IDLE : RECALL/RECALL/; s/setup(f); side('sea'); seaShot(f, X, y); side('lane'); laneShot(f, X + FW - IW2 - 12, y + FH - IH2 - 12);/setup(f); if (f.big) { side('lane'); [IW2, IH2] = [FW, FH]; laneShot(f, X, y); [IW2, IH2] = [400, 300]; } else { side('sea'); seaShot(f, X, y); side('lane'); laneShot(f, X + FW - IW2 - 12, y + FH - IH2 - 12); }/"; } > "$T/scene.js"
+node scripts/game_shots.mjs --run "$(cygpath -m "$T/scene.js")" --extra $O/lead.glb --extra2 $O/dive.bin --out ${2:-review/hadal_lead/board.jpg} < /dev/null 2>&1 | grep -v "^const\|^    at" | tail -12 | cut -c1-600; rm -r "$T"

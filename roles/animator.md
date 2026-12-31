@@ -1,6 +1,14 @@
+> NEW CHAMPION? Read `docs/CHAMPION_STANDARDS.md` first: the Core, then your chapter.
+
 > STYLE RULE (yolowen 2026-12-22): dramatic by default. Match animation pass 6 in scale: see "Animation style" in docs/BRIEF.md.
 
-# Animator — rig and motion (GAME model, `kit_champion_lowpoly.blend`)
+> TRANSITION RULE (yolowen 2026-12-24): every move needs a worked-out way in and way out (brake, spell to standing, spell to moving on, broken off). A fade is not a transition.
+> List the joins before you animate. See "Transitions" in chapter 4 of `docs/CHAMPION_STANDARDS.md`.
+
+# Animator — rig and motion
+The rule lines above hold for every champion. **Everything below describes BOREA's rig and files** (`kit_champion_lowpoly.blend`). For Hadal the rig, clip list and gotchas are in `docs/HADAL_MODEL.md` and `docs/HADAL_MOVES.md`; a new champion gets its own `<NAME>_MODEL.md` and `<NAME>_MOVES.md`.
+
+## Borea
 Owns `KitChampionRig` and the clip set. Rig state (2026-11-02): 32 bones in Blender, pure FK, no constraints, no IK.
 Chain: `hips` (pelvis, the top bone —
 moving it moves everything) → `spine` → `chest` → `neck` → `neck_1` → `neck_2` → `head`; `crest_L/R` (antennae) on
@@ -17,7 +25,7 @@ clips by these names; changing a length can shift a hit frame, so check `web/src
 vertical hips motion is fine; the game moves the champion); loops end on the first frame's pose; fly hovers with `hips`
 +0.3 m above rest; takeoff ends on fly frame 1, land ends on idle frame 1 so they blend. Rest head carriage = scanning
 (5° down, 10° yaw); idle head sweep stays level or down, never up at the camera (BRIEF). Calm, watchful, heavy
-forefront, moth-light hindquarters/wings. Ability beats are timed to the SFX: Q impact 0.225 s, W climb 0.32 s then
+forefront, moth-light hindquarters/wings. Ability beats are timed to the SFX: Q impact 0.225 s, Q in the air: climb 0.32 s then
 dive, R windup 0.3 s.
 
 Workflow (docs/WEB.md "Animation loop"): builders live in `scripts/anim_lib.py` (one function per clip, pure numpy/bpy, deterministic).

@@ -2,21 +2,23 @@ import * as THREE from 'three';
 import { deg } from '../engine/math.js';
 import * as ace from './ace.js';
 import * as claws from './claws.js';
+import { defeat } from './defeat.js';
+import * as guard from './guardfx.js';
+import * as hadal from './hadalfx.js';
 import * as hunt from './hunt.js';
 import * as moth from './moth.js';
+import * as sky from './skyrecall.js';
 
 /** Short-lived visual effects. Everything here is cosmetic: hits are decided in the rules, never by these meshes. */
 export class Fx {
-  constructor(scene) { this.root = new THREE.Group(); scene.add(this.root); this.live = []; this.shakeAmount = 0; this.numbers = []; this.dot = new THREE.IcosahedronGeometry(1, 0); }
+  constructor(scene) { this.root = new THREE.Group(); scene.add(this.root); this.live = []; this.numbers = []; this.dot = new THREE.IcosahedronGeometry(1, 0); }
   add(mesh, life, update, y) { if (y !== undefined) mesh.position.y = y; mesh.renderOrder = 2; this.root.add(mesh); const e = { mesh, life, age: 0, update }; this.live.push(e); update?.(0, mesh); return e; }
   mat(color, opacity = 0.8) { return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }); }
   flat(geo, color, opacity) { const m = new THREE.Mesh(geo, this.mat(color, opacity)); geo.rotateX(-Math.PI / 2); return m; }
   update(dt) {
     for (const e of this.live) { e.age += dt; if (e.age < e.life) e.update?.(e.age / e.life, e.mesh); }
     this.live = this.live.filter(e => { if (e.age < e.life) return true; if (e.shine && !--this.glow.busy) for (const l of this.glow.lights) l.intensity = 0; e.done?.(); this.root.remove(e.mesh); e.mesh.traverse(o => { if (o.geometry && o.geometry !== this.dot) o.geometry.dispose(); o.material?.dispose(); }); return false; });
-    this.shakeAmount *= Math.exp(-9 * dt);
   }
-  shake(n) { this.shakeAmount = Math.max(this.shakeAmount, n); }
   label(target, text) { this.numbers.push({ target, amount: text, type: 'status' }); }
   damageNumber(target, amount, type) { this.numbers.push({ target, amount, type }); }
 
@@ -61,7 +63,9 @@ export class Fx {
   // the lane (lane.js): only there on maps with minions and towers
   laneHit(kind, target, from) { this.lane?.hit(kind, target, from); }
   towerDown(u) { this.lane?.towerDown(u); }
-  fallen(u) { if (this.lane) this.lane.fallen(u); else this.dust(u.pos, 150); }
+  fallen(u) { if (u.def?.figure === 'hadal') hadal.fallen(this, u); else if (u.fall && this.glow) defeat(this, u); else if (this.lane) this.lane.fallen(u); else this.dust(u.pos, 150); }
+  recall(u, T) { if (u.def.recall && this.glow) sky.recall(this, u, T); }
+  arrive(u) { if (u.def.recall && this.glow) sky.arrive(this, u); }
   shine(mesh, life, update) { this.glow.busy++; const e = this.add(mesh, life, update); e.shine = true; return e; }
   wings(unit, life, f) { const id = unit.wingGlow = {}, set = v => { if (unit.wingGlow === id) this.glow.stage.shineWings(unit, v); }; this.shine(new THREE.Group(), life, k => set(f(k))).done = () => set(0); }
 
@@ -78,6 +82,7 @@ export class Fx {
   mantle(u, radius) { hunt.mantle(this, u, radius); }
   throwFan(u) { hunt.throwFan(this, u); }
   launch(u) { hunt.launch(this, u); }
+  soar(u) { hunt.soar(this, u); }
   pinned(target, seconds) { hunt.pinned(this, target, seconds); }
   feather(f, i, now) { hunt.feather(this, f, i, now); }
   collect(u, from, i) { hunt.collect(this, u, from, i); }
@@ -86,6 +91,23 @@ export class Fx {
   updraft(u, radius) { moth.updraft(this, u, radius); }
   mothDust(patch, stay) { moth.patch(this, patch, stay); }
   dusted(target) { moth.dusted(this, target); }
+  // the stone guardian and the signals of a match (guardfx.js)
+  warnLine(...a) { guard.warnLine(this, ...a); }
+  warnCircle(...a) { guard.warnCircle(this, ...a); }
+  warnOff(u) { guard.warnOff(u); }
+  crack(...a) { guard.crack(this, ...a); }
+  quake(...a) { guard.quake(this, ...a); }
+  stoneHit(...a) { guard.stoneHit(this, ...a); }
+  chargeDust(u) { guard.chargeDust(this, u); }
+  stoneSkin(u, T) { guard.stoneSkin(this, u, T); }
+  levelUp(c) { guard.levelUp(this, c); }
+  dazed(u) { if (!(u.dazedFx?.life > 0) || u.dazedFx.age >= u.dazedFx.life) u.dazedFx = guard.dazed(this, u); }
+  /** Hadal's rough effects (hadalfx.js), by name. */
+  hadal(name, ...a) { return hadal[name](this, ...a); }
+  /** A sound that belongs to a champion out in the world (worldsound.js). Returns a handle to stop it. */
+  voice(u, key, lead) { return this.sound?.voice(u, key, lead); }
+  ping(kind, at) { guard.ping(this, kind, at); }
+  gold(target, n, c) { if (c.team === 'blue') this.numbers.push({ target, amount: `+${n}`, type: 'gold' }); }
   moveMarker(at, color = 0x7dffb0) { this.ring(at, 52, 10, color, 0.4); }
   orb(color, r) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color })); const e = this.add(m, 1e9, null, 80); return p => { m.position.set(p.pos.x, 80, p.pos.z); if (p.dead) e.life = 0; }; }
 }

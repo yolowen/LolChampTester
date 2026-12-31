@@ -1,5 +1,464 @@
 # LOG — one entry per pass, newest first. 3–5 lines each. Renders of the latest pass are in renders/current/.
 
+## 2026-12-30 - A new version on GitHub (yolowen: "Let's go ahead and get everything here on Github")
+https://github.com/yolowen/LolChampTester, the first since 2026-12-22: Borea's name and new model, defeat, recall, the match with the Stone Guardian, and all of Hadal so far (his defeat has no sound yet). Built with `scripts/publish_github.mjs`, which now leaves out every `__pycache__`; tests and build pass in the copy.
+Blender: `kit_champion_lowpoly.blend` renewed, `hadal.blend` new (model without animations). His animated file `jelly17.blend` is 106 MB, above GitHub's limit of 100, and stays on this computer. The front page is `docs/README_GITHUB.md`.
+
+## 2026-12-30 - Hadal: sounds for R, the recall and the jelly's way home in the game (yolowen, asked how they sound in play: "They sound really good")
+yolowen, asked which sounds they want: "Your suggestions": R Sandstorm, the recall Out of the deep, the way home Taut thread.
+18 files in `web/public/champions/hadal/sfx/` (`Depth_`, `Strand_`, `Thread_`), levels exactly those of the page. R: `z.sounds` holds what is playing and fades if he falls; a stun in the dive silences it. Recall: `HOMEWARD` and `soundRecall()` in his `index.js` start the parts on the game's clock; moving, casting, being hurt or falling fades what plays, and the rest never starts. The thread falls silent when the jelly is sent elsewhere or goes dark.
+142 tests, three new (one found that a recall started anew left the old one sounding); `hadal_sound_check.js` covers all of it, everything within 0.02 s of its moment. Only the defeat is still silent.
+
+## 2026-12-30 - Hadal: sounds for R, the recall and the jelly's way home as takes on two listening pages (yolowen picked, see above)
+R (both presses): Sandstorm, Coral cage, The whole sea. Recall: Black sand, Living reef, Out of the deep. Way home (left too far behind, he hauls it): Taut thread, Trail of sand, Soft pull. PM suggests Sandstorm, Out of the deep, Taut thread. Pages `review/sounds_hadal_r/listen_r.html` and `listen_recall.html`, two because the app's own browser opens no file above 20 MB.
+R is one part per beat, six of them, each louder than the last (-18.9 to -13.9 in the game), then the shut at -8.9, the loudest thing he has; so the second press can cut in anywhere. The recall is five parts and the landing.
+New `scripts/sfx_hadal_r.mjs` and `sound_page_hadal_r.py`; `hadal_pair_film.js` now takes a scene (W, E, R, RFULL, RECALL, HOME) and saves webp. Measured, not heard: no tone left (worst 12 dB, as noise alone), loudest point of a fight 0.87 of 1.
+
+## 2026-12-30 - Hadal: sounds for W and E in the game (yolowen, asked how they sound in play: "Sounds good, go on")
+yolowen on the listening page: "Let's go with the first half of Breaking Ground for the actual sand toss, and then for the jelly recast we can go with the one from Landslide. As far as E goes, let's go with Whirling Sand. By the way, including short animations of the spells being cast is really nice. Let's include that for further SFX building."
+Nine files in `web/public/champions/hadal/sfx/`, table `sfx` in his `index.js`, levels exactly those of the page. A stun or his death silences W's wind-up and a dash cut short; the jelly's swell stops when its light goes out (`soon(s, what, voice)`), not when he is stunned. One hit sound for a wave, again for a champion.
+139 tests, two new; `hadal_sound_check.js` now covers W and E, everything within 0.02 s of its moment. `hadal_basic_check.js` says "left 7" after a cancelled or stunned swing; the version before the sounds says the same (short flashes of 0.7 s that end by themselves).
+
+## 2026-12-30 - Hadal: sounds for W and E as takes on a listening page (yolowen picked, see above)
+Both presses of a key are one take. W: Landslide, Breaking ground, Black cloud. E: Whirling sand, Stone screw, Undertow. PM suggests the first of each. Page with pictures of the game that run along: `review/sounds_hadal_we/listen.html`.
+Materials moved to `scripts/sfx_hadal_lib.mjs`; `sfx_hadal.mjs` still makes the first 39 sounds byte for byte. New `scripts/sfx_hadal_we.mjs`, `hadal_pair_film.js` + `.sh`, `sound_page_hadal_we.py`.
+Measured, not heard: no tone left (worst 12 dB, noise alone reaches that), W -12.8 and -14.3, E -13.6 and -14.2 at game level (Q -12.7 and -16.3), loudest point of a whole combo 0.57.
+
+## 2026-12-30 - Hadal: the jelly glows as long as a recast is ready (yolowen: "Yes, that's it")
+yolowen after playing the night window: "Looks really good - we can extend the light up effect to the full duration of when Hadal has a recast. Right now it only lights up partially." The leaves stayed lit, but the glow round it ended with the first press's effect.
+`Glow.keep(k)` (`glow.js`) lets something that is no effect ask for the glow, picture by picture, and fade it; the jelly uses it while its leaves are lit. Tests, basic, sound and effect checks clean; `scripts/hadal_heart_ready.js` now also counts time without the full glow (0 for every key).
+
+## 2026-12-30 - Hadal: the heart-jelly is the night window, in the game (yolowen after playing: "Looks really good")
+yolowen, of the three windows: "Let's go with B, and when it has a cast ready, it can light up. Visual clarity for when the Jelly is ready to receive a command is crucial."
+Dark wine glass with eight leaves drawn in light; they fill from the heart in 0.15 s when a second press waits, also in R, and go dark when it is used or runs out. The defeat's three beats fill them too. Rules, hit area, health, timing and sounds unchanged.
+137 tests, `hadal_basic_check.js` and `hadal_sound_check.js` clean, no new shaders, as fast as before. Film `review/hadal_heart/jelly.mp4`, details at the top of `docs/HADAL_MODEL.md`; new `scripts/hadal_heart_ready.js`, `hadal_heart_film.js`.
+Gotcha for films: a MediaRecorder drops its first two seconds while it starts, and 60 pictures a second fell behind the clock; the new film script warms up first and films 30.
+
+## 2026-12-30 - Hadal: the heart-jelly's look, three directions, then three windows (yolowen picked B)
+yolowen: "I'd like to remodel the jelly a little bit." Photographed in every state from the game camera: a solid red cap with painted rings, no light from inside, arms never seen, pink where its spells are warm lamp light.
+Three modest steps in the real game, in a private copy: 1 the lamp, 2 the veil, 3 the window. PM recommended 1. Picture `review/hadal_heart/phone_board.jpg`. yolowen: "Let's iterate on the Window - that's really cool. Can you come up with a couple versions of that?"
+Three windows: A full window, B night window, C glass lampshade; PM recommends A. Seen in all four moves, hurt and the defeat. Picture `review/hadal_heart/phone_window.jpg`, details at the top of `docs/HADAL_MODEL.md`, `scripts/hadal_heart_look.js`. No game file was changed.
+
+## 2026-12-30 - Hadal: new defeat "The last light" in the game (yolowen picked "Big, about 5 s", then "1 The last light"; in play: "Feels right")
+One last pulse throws him up, he sinks on his back over his open cloak, his jelly comes and shines on him until its light goes out, both turn to black sand. 5 s instead of 1.6; damage and the time until he returns unchanged. No sound yet: its moments are in `roles/sound.md`.
+Looked at falling out of 21 moves and moments, back clean every time; two faults fixed on the way (the dash's roll cut off, the arm jumping in a thread pull). 137 tests, `hadal_basic_check.js` and `hadal_sound_check.js` clean, no hitch on the first fall, glow off works.
+Source `review/hadal_fall/jelly17.blend`, film `review/hadal_fall/defeat.mp4`, details at the top of `docs/HADAL_MOVES.md`.
+
+## 2026-12-30 - Hadal: new basic attacks in the game (yolowen: "Yes, build it", then "Yes, punchy")
+Thrust that shoots him out as one line, then a backhand sweep with one full turn; each ends in the coil of the other (new `stance2`). A compact version of both plays from 1.02 blows a second on, because yolowen feared that "such dramatic attacks will look strange at high attack speed"; only the wind-up is sped up now, never the strike.
+Ways out after the hit, sand trail turned and measured again, a stun shows at once. Rules unchanged. 137 tests, `hadal_basic_check.js` and `hadal_sound_check.js` clean. Source `review/hadal_punch/jelly16.blend`, details at the top of `docs/HADAL_MOVES.md`, film `review/hadal_punch/attacks.mp4`.
+
+## 2026-12-30 - Hadal: storyboard for the basic attacks (yolowen: "I'd like to mix 1 and 2")
+yolowen: "I still feel they aren't quite punchy enough." Filmed beside Q and Borea and measured: he is biggest in the wind-up and smallest at the hit, the body hardly travels, nothing bursts after the blow. Numbers at the top of `docs/HADAL_MOVES.md`.
+Three directions, two blows each, still poses in the real game: 1 the harpoon, 2 the undertow, 3 the breaker. PM recommends the first blow of 1 with the second of 2. Picture `review/hadal_punch/phone_board.jpg`; `scripts/hadal_punch.sh`, `hadal_punch_scene.js`.
+yolowen's concern: "such dramatic attacks will look strange at high attack speed". Measured: 0.64 to 1.42 blows a second, the clip up to 2.5 times as fast. Proposed: a compact version for high speed (`docs/HADAL_MOVES.md`), waits for yolowen. No clip, game file or rule was changed.
+
+## 2026-12-30 - Hadal: the old Hadal chat closed out, notes completed
+yolowen, asked by the PM chat whether to retire both old chats so that new ones report to yolowen directly: "Retire both". Before that yolowen had asked here "whether it'd be worth it to build these other tasks in a different chat setting, that way we can help keep context bloat to a minimum", and said "Yes, new chat" for the basic attacks and the defeat.
+Every message yolowen typed in that chat was compared with the notes. Added: early words, open points and ideas set aside (`docs/HADAL.md`), what the next sounds need (`roles/sound.md`). Two tools saved from a temporary folder: `scripts/phone_pictures.py`, `scripts/sound_picture.py`. No game code changed; nothing of this chat is half-finished.
+
+## 2026-12-30 - Hadal: first sounds in the game: basic attacks, Q, the little jelly (yolowen after playing: "Sounds are pretty good")
+yolowen on the second listening page: "Your suggestions", so Half and half, Implosion, Shell and sand. Files `web/public/champions/hadal/sfx/` (copies of `attack_1_*`, `q_1_*`, `jelly_1_*`), table `sfx` in Hadal's `index.js`, levels exactly those of the page.
+What only leads up to something falls silent when it is broken off (walking away, stun, death, a spell pressed into the swing); what has struck rings out. The ray cracks once for a wave of minions and again for a champion. The little jelly settles with a sound only when it is new, not on every beat of R.
+Fixed on the way: Q pressed into the wind-up of an attack left the sand trail of the swing hanging. 137 tests, three new; `scripts/hadal_sound_check.js` checks in the game when each sound lands and what is cut.
+yolowen in the same message: the basic attacks "aren't quite punchy enough" and the defeat "reads more like a placeholder": reanimate both, see the top of `docs/HADAL_MOVES.md`.
+
+## 2026-12-30 - Hadal: sounds, second round without any musical note (yolowen took the suggestions, see above)
+yolowen on round one: "I don't really like many of these. Can we move away from the musical motifs? For basic attacks, a mixture between hollow coral and black sand could be cool. Generally, I'd like to try to keep sounds as abyssal-themed as possible, so please, NO MUSICAL NOTES!!!!!"
+`scripts/sfx_hadal.mjs` rewritten from noise only (sand, clack, crunch, grind, crackle, suck, crush, rumble); the only tones are short falling thumps. Basic attacks: three balances of coral and sand (Half and half, Breaking reef, Buried bone). Q: Implosion, Trench collapse, Black current. Little jelly: Shell and sand, Deep heart, Living crackle. PM's suggestion: the first of each.
+New `scripts/sound_tones.py` looks for a steady tone: round one up to 64 dB above the noise, round two at most 12, middle 9 (noise alone about 8 to 11). Measured, not heard. Swing -18, hit -17.4 (Borea -18.0 and -17.6); no clipping. Round one is kept in `review/sounds_hadal/round1/`.
+
+## 2026-12-30 - Hadal: first sounds as takes on a listening page (yolowen turned them down: too musical, see above)
+yolowen, asked what to start next: "His sounds". First group, what is heard most: basic attacks, Q (both presses, picked as a pair because they rhyme), the little jelly; three takes each. `scripts/sfx_hadal.mjs`, `scripts/sound_page_hadal.py`, page `review/sounds_hadal/listen.html`.
+His material: black sand, the pressure of the deep, hollow coral. The jelly: the same sound, higher and clearer, with the warm sung tone of its lamp; no struck chimes, no water. PM's suggestion: Hollow coral, Deep pressure, Small heart.
+Measured, not heard: takes of one sound equally loud; at game level swing -18, hit -17.5 (Borea's -18.0 and -17.6), Q -12, ray -14, little jelly -25 to -18; no clipping in the fight or in ten attacks in a row.
+
+## 2026-12-30 - Hadal: passive and basic attacks finished, the little jelly and the lance's follow-through, in the game (yolowen, 2026-12-30, asked whether both feel right in play: "Yes, both")
+yolowen, asked which passive to build together with the follow-through: "3, the little jelly". `web/src/view/hadalb.js`: a small jelly waits above the enemy's health bar, black sand after his half, an ember after the jelly's; the other half sends light through it, the sand falls off, it swims to him in 0.8 s. The half disc is gone. Damage and healing happen at the hit, as before; the swim only shows it.
+Every basic attack throws a sheet of black sand along the way of the lance (sweep or thrust), sand flies out of the enemy's far side, off a tower back at him. The trail asks the model which clip runs: it alternates by itself, `atk.last` can differ.
+Checked: 134 tests; no shader learned on first use, no measurable cost; nothing left after a cancelled attack, stun, death of either, a jelly never woken, the same half twice; top attack speed, walking off, towers, glow off. Fixed on the way: an attack cancelled in its last instant still drew its trail; `cancelWindup` now marks the attack as `broken`. `scripts/hadal_basic_check.js`, `scripts/hadal_basic_scene.js`, pictures `review/hadal_fx/phone_final_p_*.jpg`.
+
+## 2026-12-30 - Hadal: Q's first press redone, dark energy round the lance, in the game (yolowen, 2026-12-30: "Yes, it's finished")
+yolowen after trying the effects: "Both casts of W and E look really good, but the Q1 cast feels a little unfinished. Hadal sends his spear out, and there's a little dark fissure where he struck. What if we reworked it so dark energy surrounds his spear as he sends it out, and lingers for a moment after the strike?" (R, Q's second press and the storyboard for passive and basics not mentioned.) The fault: the effect lay on the ground, the lance flew bare beside it.
+`web/src/view/hadalq.js`: `charge` (from the press on, licks of it on the lance's own bone, so it follows every movement), `thrust` (three strands wound round the way of the lance, smoke round them; they hang there and unwind for 0.9 s, their bright edge gone after 0.4 s because they hurt nobody), a dark stain on the ground as wide as the hit. Blade and glowing crack are gone. Damage and timing unchanged.
+Checked: 134 tests; reach from above -68 to 66 to the sides (rule 65), 488 ahead (rule 475 and a round end); no shader learned on the first cast, about 1 ms a picture, nothing left after a stun, death or the light going out; glow off. Film `scripts/hadal_stab_scene.js`, pictures `review/hadal_fx/phone_final_q1_*.jpg`. Gotcha: a tube turned to run along z is inside out, its outside is the back side.
+
+## 2026-12-29 - Hadal: passive and basic attacks, second storyboard with a follow-through (waiting for yolowen's pick)
+yolowen on the first round: "I don't really like any of these options. Let's come up with a couple more? Also, do we have followthrow effects during the auto attack animation? We included some for Boreal - do we have anything in our history to help you build those?" Hadal had none. Built after Borea's `swipe` (`claws.js`): a sheet of black sand with one crimson edge on the real way of the lance; it is there at the hit, runs on past it and tears into sand, gone 0.35 s after the hit; sand flies out of the enemy's far side.
+Passive, nothing over the head as an icon and nothing on the ground: 1 the shell (half the enemy's body turns to black sand, the other half to lit glass; both, and it cracks open), 2 the splinters (one black, one of light, stuck in the body; he draws them out on a thread), 3 the little jelly (of black sand; the light wakes it and it swims home to him). PM recommends 1. Pictures `review/hadal_fx/phone_p2_*.jpg`, code `review/hadal_fx/prototype/hadalp.js` (first round: `hadalp_round1.js`).
+Measured (`prototype/lance_path.js`): the sweep breaks loose 0.055 s before the hit, is straight ahead at the hit, stops on his left 0.045 s after it: four pictures in all, so the eye needs the trail. Not checked yet: cancelled attacks, other attack speeds, game speed, no glow, the shell on Borea.
+
+## 2026-12-29 - Hadal: storyboard for the passive and the basic attacks (yolowen did not like any)
+yolowen: "Yeah, let's go for the passive and basics!" Until now basic attacks had no effect at all. Three directions, all quiet: 1 the ring (half black sand, half light, round the enemy's feet, snaps shut), 2 the eclipse (half a black sun over the head; both halves make an eclipse that flares once), 3 the petals (sand and light petals of the rose window on the ground). In all three a basic attack is one small cut of black sand with a crimson core, along the thrust or across for the sweep, and one drop of light flies home to Hadal as the healing. PM recommends 2: circles on the ground already mean "hit area" for W, E and R. Pictures `review/hadal_fx/phone_p_*.jpg`, code `review/hadal_fx/prototype/hadalp.js`.
+Found: the health bar (285 high, drawn over everything) partly hides today's mark of the passive; the eclipse sits 82 above the bar. A trail of the whole sweep of the lance circles half the picture and reads as an area hit, so it is cut to a short stroke. The blow he shows can differ from `atk.last` (`turn` in hadalmodel.js): ask the body which clip plays. Not checked yet: cancelled attacks, speed, no glow, Hadal unseen.
+
+## 2026-12-29 - Hadal: R finished, the storm, and a larger circle, in the game (yolowen has not tried it yet)
+yolowen: "I like 2 as well. Would it make sense to make the area a little larger? In the game now it's pretty small and cramped". `web/src/view/hadalr.js`: a wall of black sand on the rim, the middle clear, one crimson line per beat; shut by the jelly the wall burns to light, slams together and goes up as a pillar. New in the same language: a thin line shows the circle while he draws breath, he dives into a hole in the sand and comes up out of another, the shield is a shell of black sand. If he falls before the strike the light goes out and the sand comes down.
+Radius 400 -> 500 (`data.js`), damage unchanged: from 200 off the middle one now needs 1.3 s to walk out (before 0.8 s), longer than the 1 s until the jelly may shut it; from the very middle 4 beats hit instead of 3 (48 % of the full damage instead of 29 %).
+Fixed on the way: every hit put one more mark of the passive over the same enemy; now one. Checked: 134 tests (one new for the circle); reach from above 499 of 500; no shader learned on the first cast, up to 1.8 ms a picture, nothing left after a stun, death or the light going out (`hadal_fx_check.js`, `hadal_fx_reach.js`, KEY = 'R'); glow off. Film: `scripts/hadal_r_scene.js`.
+
+## 2026-12-29 - Hadal: storyboard for the effects of R (yolowen picked 2, the storm)
+yolowen: "Let's go ahead with R" (feedback on Q, W and E follows when yolowen is back at the computer). Three directions: 1 the trench (the ground drops away in dark steps; a ring of light runs in and swallows it), 2 the storm (a wall of black sand stands on the rim and turns, the middle stays clear; the wall burns to shafts of light and slams together), 3 the iris (eight black blades close further with every beat; they turn to stained glass and snap shut). In all three: one crimson line per beat, stronger each time; a pillar of light from the jelly at the end; the shield is a thin shell of black sand instead of a blue bubble. Pictures `review/hadal_fx/phone_r_*.jpg`, code `review/hadal_fx/prototype/hadalr.js`, film `prototype/run_r.js`.
+Before one goes in: measure it against the rule (circle 400), new materials into `ready()`, no glow, interruption (he dies, the light goes out before the snap), speed; the dive, the way there and the jelly's light coming back (`gather`, `blink`, `relit`) still have their old look.
+
+## 2026-12-29 - Hadal: E finished, ribbon and lighthouse, in the game (yolowen has not tried it yet)
+yolowen: "Yeah, let's go for the mix. That looks really cool and gives a clear outline of the AOE on E2." `web/src/view/hadale.js`: one ribbon of black sand wound round his way, the sand on the ground blows away instead of fading; the jelly shows the circle at once as a sharp outline, two beams go round in it, then the outline closes with the same ease as the pull. The ribbon ends where he really stops (stunned half way); if the light goes out before it strikes, the outline goes with it.
+Checked: 133 tests; reach from above: dash 68 to each side (rule 70), outline 279 (rule 280), closing to 120 as the pull does (`scripts/hadal_fx_reach.js`, KEY = 'E' or 'Q'); no shader learned on the first cast, up to 1.5 ms a picture, nothing left after a stun, death or the light going out (`scripts/hadal_fx_check.js`, KEY = 'E'); glow off. Film: `scripts/hadal_e_scene.js`. Q, W and E now have their final effects.
+
+## 2026-12-29 - Hadal: storyboard for the effects of E (yolowen picked the mix: his ribbon from 1, the lighthouse from 2)
+yolowen: "Let's go ahead and start up E!" Three directions: 1 the thread (one ribbon of black sand wound round his way; one thread of light reeled in round the jelly), 2 the sweep (he ploughs up black sand; two lighthouse beams go round once, then a ring of light closes), 3 the crescents (three black cuts round his way; five curved rays closing). In all three the outer edge of the light runs inward with the same easing and length as the pull (160 in 0.25 s). Pictures `review/hadal_fx/phone_e_*.jpg`, code `review/hadal_fx/prototype/hadale.js`, film `prototype/run_e.js`.
+Before one goes in: measure it against the rule (dash 350 long, 70 to each side; circle 280), new materials into `ready()`, no glow, interruption (a light that goes out in mid-swell cancels the pull, so the effect must stop too), speed.
+
+## 2026-12-29 - Hadal: Q finished, the ray, in the game (yolowen has not tried it yet)
+yolowen: "I'd go with 2, the ray. It's the least visually busy of the lot. Like you said, this is the bread and butter spell. The stain glass trail on the jelly throw is a little too much visually." `web/src/view/hadalq.js`: a slim blade of black sand, then the ground glows in a crack under it (one after the other, gone in 0.6 s); the jelly's flight is one cone of lamp light on the ground, no pattern, no ring at the target, no trail of soft balls. The beam follows the jelly itself and dies away the moment the flight ends, for whatever reason.
+Changed from the storyboard: the beam looked like a solid pink tube; now it widens evenly, its front is soft, and it is more ivory than pink. Shared tools (`run`, `place`, `net`, `specks`, noise) are exported by `hadalw.js`.
+Checked: 133 tests; reach seen from above 497 long and 65 to each side (rule 475 + 65 round the end), beam 86 of 90 (`scripts/hadal_fx_reach.js`); no shader learned on the first cast, about 2 ms a picture, nothing left after a stun, death or the light going out (`scripts/hadal_fx_check.js`, KEY = 'Q' or 'W'); glow off; W unchanged. Film: `scripts/hadal_q_scene.js`.
+
+## 2026-12-29 - Hadal: storyboard for the effects of Q (yolowen picked 2, the ray)
+yolowen: "Let's go ahead and do q". Three directions, each one shape in black sand and again in lamp light: 1 the lancet (a spearhead of black sand; a tall church window that lights up pane by pane under the jelly, the heart's four rings where it stays), 2 the ray (a glowing crack; a lighthouse beam), 3 the procession (spouts of sand; a row of small rose windows). Pictures `review/hadal_fx/phone_q_*.jpg`, code `review/hadal_fx/prototype/hadalq.js`, film `prototype/run_q.js`.
+Before one goes in: measure it against the rule (his 475 long, 65 to each side; the jelly's 90 to each side), add the new materials to `ready()`, no glow, interruption, speed; the jelly's trail of soft balls (`wake` in `hadalfx.js`) goes.
+
+## 2026-12-29 - Hadal: W finished, black sand and rose window, in the game (yolowen has not tried it yet)
+yolowen: "1, the rose window". Both halves for real in `web/src/view/hadalw.js`; the old ink and the storyboard styles are gone. All light of the jelly is warm (`LIGHT`, `WHITE` in `hadalfx.js`): thread, circle, letters, glare, and with them the still plain Q, E and R. The circle got a crimson hem, or warm light drowns on the tan lane.
+W1 no longer swings twice: `sand` is 1.15 s, the lance sinks behind him with the falling sand (peak after the throw 4.8 -> 3.1); new `sand_go` into swimming (9.6 in one jump -> one stroke of 7). `GO.since` in `hadalmodel.js`: a way out that may be entered later. Bake `scripts/hadal_sand_bake.sh`.
+Checked: 133 tests, no shader learned on the first cast, no cost in frame time, nothing left after a stun or death in the middle (`scripts/hadal_fx_check.js`), glow off. Film: `scripts/hadal_w_scene.js`.
+
+## 2026-12-29 - Hadal: W's ink is the black sand; the jelly's burst drawn anew as sacred light (waiting for yolowen's pick; nothing in the game)
+yolowen picked C for Hadal's half and turned the jelly's waves down as "a little too beachy": its effects "should reflect its sacred duty" (full words in `docs/HADAL_KIT5.md`). Three new directions, built and filmed: 1 the rose window, 2 the beacon, 3 the vigil; the sand polished (fine grains). Pictures `review/hadal_fx/phone_lamp*.jpg`, `phone_sand_polished.jpg`; code `review/hadal_fx/prototype/hadallamp.js`.
+Found: warm light alone turns pale pink on the sunny lane; it needs deep wine-red under it, inside the circle only. When one goes in, the pale blue of the thread, the glare and the ring have to become the same warm light.
+Filming tip: draw only the last pictures before each photo (`dry` in `prototype/run_lamp.js`): 20 s instead of 2 minutes.
+
+## 2026-12-29 - Hadal: storyboard for the effects of W (superseded by the entry above)
+yolowen: "Effects first". Three directions for both halves of W, each one shape in ink and again in light: A a wave that rears up, curls and breaks; B a cloud of ink and a great bell of light; C black sand. Real prototypes filmed from the game camera beside today's: `review/hadal_fx/board.jpg`.
+Code of the prototypes `review/hadal_fx/prototype/` (`hadalw.js` is new, `hadalfx.js` chooses by `globalThis.STYLE`), film `scripts/hadal_wfx_scene.js`. Before it goes in: measure the rings against the rule (radius 280; A's looks a little too wide), add the new materials to `ready()`, test an interrupted spell and the speed.
+
+## 2026-12-29 - Hadal: the whip and the ripcord now play while he swims (liked by yolowen)
+yolowen: "I noticed his new animations don't play during his movement cycle - why is that?" A bug: when he swims, `busy` ends long before the rules are done with his spell, and `tug()` then refused the command. Second press within about a second of the first while clicking on: 16 of 24 tries fell back to the small arm gesture, now none.
+A command that comes a blink too early is tried again (`LATE`), and he turns to the jelly on his own clock (`born`), or a late start flung the lance round. Also fixed: the first command ever given in the middle of his dash left his upper body without a valid place for a moment (`aimed` in `hadalcall.js`).
+Checked in the game: 133 tests pass, 951 cuts without a flip, no join rougher than the dash itself. Before and after `review/hadal_whip/while_swimming.jpg`. Before: Git commit 1e14eac.
+Gotcha: test commands with BOTH key presses and constant clicking (`hadal_pull_check.js`, the cases "just after his W"), never with the command alone.
+
+## 2026-12-29 - Hadal: W2 is a whip crack, E2 a ripcord (in the game; yolowen, 2026-12-29, after trying it: "Nice, this looks really cool. Well done.")
+yolowen: "Okay, I've got a couple ideas for the W and E jelly recasts. W should be more like he's whipping the tether. E should be more like he's pulling a ripcord, like starting a lawnmower or something. Or honestly, sort of like pulling the ripcord on a beyblade. Keep the same fidelity of visual storytelling that we have, but slightly tweak them to make more sense with the context of what the jelly is doing."
+W: winds the thread up behind his shoulder, cracks it, a loop runs down it and the jelly bursts as it arrives. E: the thread winds itself round the jelly, he tears it off in one pull and the jelly spins like a beyblade; he himself no longer turns round. Hit times and damage unchanged.
+`scripts/hadal_whip_bake.sh`, source `review/hadal_whip/jelly14.blend`, film `scripts/hadal_whip_scene.js`, before and after `review/hadal_whip/before_after.jpg`. Before: Git commit dace164.
+Checked: 133 tests pass, 951 cuts without a flip, broken off and joined in twenty cases, jelly at 60 to 900 units and on all sides. Harder blows than before: starting Q or being stunned at 0.2 s jolts the lance more (W 3.3 m, was 2.5).
+
+## 2026-12-29 - Hadal: his arm no longer grows in the idle (in the game, waiting for yolowen)
+yolowen about the new body: "It looks good, but why does his arm grow during his idle animation?" The planted lance stood farther off than his arm is long, so `reach()` enlarged the whole arm by up to 1.6 as long as he stood there. Older than the new body; thin dark arms had hidden it.
+Lance nearer, grip higher, shoulder reaches after it: right arm at most 1.12 in `watch`, 1.07 in `listen`, 1.3 only for the instant of the plunge. The waiting part of the recall likewise (1.3 to 1.48 before, 1.08 now). `scripts/hadal_reach_bake.sh`, source `review/hadal_reach/jelly13.blend`, before and after `review/hadal_reach/before_after.jpg`. Before: Git commit 6ff69eb.
+Checked before and after installing: 133 tests pass, joins as smooth as before or smoother, 951 cuts without a flip, bell keeps off the lance.
+
+## 2026-12-29 - Hadal: new body, pale glass skin, chest and stomach muscles (in the game, waiting for yolowen)
+yolowen: "Let's go with A and build 1", with chest and stomach muscles for depth. Arms, chest, stomach and face shaped and painted anew, bigger hands, head and lance; no clip was touched (`scripts/hadal_body_swap.py`, `web/src/view/hadalskin.js`). Before and after: `review/hadal_skin/new_body.jpg`. Before: Git commit c051bc3.
+Checked before and after installing: 133 tests pass, no new jumps in the haul, swing, pull and command checks, all 34 clips looked at close up, all four spell pairs played, no measurable cost in speed.
+Gotcha: hidden skin under a joint needs the colour of the skin above it. Details in `docs/HADAL_MODEL.md`.
+
+## 2026-12-29 - Hadal: trials for a jellyfish skin and a stronger build (not in the game, waiting for yolowen's choice)
+yolowen: arms and face need work, textures are "flat and plasticky"; would beefier proportions read better? Two skins and two builds tried in the running game: `review/hadal_skin/skins.jpg`, `builds.jpg`. Recommended: pale glass with build 1. Notes at the top of `docs/HADAL_MODEL.md`.
+Gotcha: arms and chest had the same darkness as the bell behind them; a lighter skin made them readable from the game camera, more than size did.
+
+## 2026-12-29 - Hadal: hauls the jelly home over the shoulder (in the game, waiting for yolowen)
+yolowen: the pull is "still a little busy and hard to understand", his model is small; "what if he just yanks it from over the shoulder, similar to carrying a weight on a tether?" New clip `heave` (`scripts/hadal_heave.sh`, source `review/hadal_heave/jelly12.blend`): he keeps his direction, the thread lies over his left shoulder (`over`, `shoulder()` in `hadalmodel.js`), one small ripple instead of the whip. The commanded W and E still turn to the jelly.
+Checked: 133 tests pass, eight ways of breaking it off without a jump, smoother than the old turn (0.7 m at most in one picture, before 0.9). Before and after `review/hadal_heave/yank.jpg`. Before: Git commit 8561c29.
+Gotcha: at his size a turn on the spot shows only a ball of skirt from the game camera; a line (back, arm, thread) reads at once.
+
+## 2026-12-29 - Hadal: the tether in his movement, calmer (in the game, waiting for yolowen)
+yolowen after playing: "Definitely looks a little bit busy...". The thread is now thin and faint until he pulls on it, it runs out or a second press waits; the swing only comes after 1.2 s of straight swimming, never within 3 s of fighting, at most every 6 s; the bell pulse on every sharp turn and the ring round him at the haul are gone.
+Checked: 133 tests pass, no jumps; 40 s of clicking about: 2 swings (before 9), 40 s of fighting: none. Before and after `review/hadal_lead/calmer.jpg`. Before: Git commit 07f4c6d.
+Gotcha: what is always on screen makes a picture busy sooner than a big move that comes seldom.
+
+## 2026-12-29 - Hadal: the tether in his movement (in the game, waiting for yolowen)
+yolowen on the storyboard: "All three". He tugs himself off when he sets off, swings round on the tether when sent back the way he came, and hauls the jelly in when it was left behind; in between it trails from his hand. New clips `tug`, `swing` (`scripts/hadal_lead_bake.sh`, source `review/hadal_lead/jelly11.blend`). Looks only.
+Three older bugs fixed on the way: W and E turned him to the jelly as seen from the middle of the map, not from where he is; and the sharp turn was never recognised in the game, so its bell pulse had never played; and his left arm could vanish for single frames while commanding (a division by zero in `aim()` of `hadalcall.js`).
+Checked: 133 tests pass, 24 cases of breaking off without a jump, 40 s of hectic clicking: 8 or 9 swings, 13 % of the time (`scripts/hadal_tetherswim_check.js`). Film `review/hadal_lead/game.jpg`. Before: Git commit f7e0af7.
+Gotcha: in `hadalmodel.js` `group.parent.position` is not his place on the map (always 0, 0): use `place()`. `s.yaw` turns over several frames: `s.want` is where he was told to go. A check that looks for the largest number never sees NaN: the three jump checks now stop at one.
+
+## 2026-12-29 - Hadal: commanding W and E are whole-body pulls on the tether (in the game, waiting for yolowen)
+yolowen after playing: loves him pulling on the tether, wants it "a little more dramatic", like Borea's drama pass. New clips `haul`, `reel`, `haul_go`, `reel_go` (`scripts/hadal_tether.sh`, source `review/hadal_tether/jelly10.blend`); he turns to the jelly while he swims on, the thread goes taut and whips. Rules and damage unchanged.
+Checked: 133 tests pass; twenty cases of breaking a pull off, jelly on four sides (`scripts/hadal_pull_check.js`): worst lance move in one picture 3.05 m before smoothing, 2.3 now, which is the swing itself. All bones 4.8 and 4.0 m/s, as big as his own Q and E. Films `review/hadal_tether/`, `swimming_before.jpg` is the old one. Before: Git commit f094038.
+Gotcha: a turn made in code has to end with the speed it had, or the long lance stops dead; never undo it with a plain exponential.
+
+## 2026-12-29 - Hadal: Lance Thrust, the command gesture and the jelly's four moves are animated (in the game, waiting for yolowen)
+yolowen: "Let's start animating"; kit approved. New clips `stab` (1.0 s, hit .212) and `stab_go` (`scripts/hadal_lance.sh`, source `review/hadal_lance/jelly9.blend`). The gesture is live code, not a clip: `web/src/view/hadalcall.js` turns left arm, chest and head toward wherever the jelly is, over any clip, and he holds the thread meanwhile. Jelly: `heartjelly.js` `answer()`, with three new shader values (`uOpen`, `uFlare`, `uTwist`).
+Checked: 133 tests pass; way out of Q falls from 5 to 1.8 m/s with no second swing (before: 3.1, then 9.8); the arm in 96 commands from eight sides, standing, swimming and inside his own Q: no flip (`scripts/hadal_call_check.js`). Films `review/hadal_lance/`. Beside Borea (`scripts/beside_borea_spell_scene.js`): clear, but Borea's wings still fill more of the picture. Before: Git commit 784fd7b.
+Next: ways out of W (second swing 4.8), the idle and a stun; measure R and the basic attacks; final effects; sounds.
+Gotcha: an arm blended toward a direction flips when the two are about opposite; limit how fast it may turn and decide once on which side it goes round.
+
+## 2026-12-29 - Hadal: W1 is ink that stays and slows, more staying power (in the game, waiting for yolowen)
+yolowen after almost 40 minutes against the bot: kit "really starting to come together", but no sustain, no sticking power, the enemy "would live on extremely low HP" and run away; W1 should be "a lingering slow", E faster at full rank. All words and what was done: top of `docs/HADAL_KIT5.md`.
+Cause found: the Guardian runs as fast as he does, and the passive's heal was counted after armor. Measured, 10 whole matches each: damage per minute 1040 to 1559 (Borea 1432), kills 90:16 to 115:6, length 25.5 to 21 min. A Guardian fleeing with 15 % health: caught 0 of 20 before, now 20 of 20 (level 18: 10). 133 tests pass. Film `review/hadal_kit6/ink.jpg`. Before: Git commit 1b4fcd8.
+New: the game keeps a short record of the last eight matches (`lab.records`, `docs/WEB.md`). yolowen's 40-minute match itself was lost to "Start over".
+Gotcha: who wins a computer match says little (the computer sieges badly: 11:1 kills and still lost); look at kills, damage and time.
+
+## 2026-12-25 - Hadal: the two-part kit is in the game, rough version (waiting for yolowen)
+yolowen: "Build it". All eight presses of `docs/HADAL_KIT5.md` work; zones, their circles and the light at the screen edges are gone. Clip `stab` is back for Lance Thrust (`scripts/hadal_twopart.sh`); the jelly has four moves in code (`heartjelly.js` `answer()`); each effect rhymes with his. The key shows the jelly's name and the time left, the letter floats over the jelly.
+Measured on the real code: 18 computer matches of 8 min, damage to the opponent 5516 a match (old kit 2705, Borea 5915 in 6), kills 67 : 13. Standing target, 10 s: 747 / 1194 / 1630 at level 3 / 6 / 11, Borea 1008 / 1703 / 2310. 127 tests pass. Films `review/hadal_twopart/` (`scripts/hadal_twopart_scene.js`). Before: Git commit 198bf6a.
+Next, once yolowen likes how it plays: Lance Thrust with the new lance and its ways in and out, a gesture for the commands, the jelly's moves; then ways out of W, E, the idle and a stun; sounds.
+Gotcha: a three.js Group with a renderOrder is drawn after every loose mesh, whatever their own order: the ultimate's darkness hid its own pressure rings. The dark now lies at -1.
+
+## 2026-12-25 - Hadal: two-part kit on paper, tested outside the game (waiting for yolowen)
+yolowen: recall and stop "look way better, well done". Kit: hard to keep up in damage, cooldowns, distance from the jelly "cumbersome and unintuitive"; every skill a two-part cast, the second commands the jelly, Q2 moves it. Proposal `docs/HADAL_KIT5.md`; nothing in `web/` changed.
+Measured with `scripts/kit5_test/` (`duel.mjs`, `dps.mjs`; `KIT=5` for the new kit): 18 computer matches, damage to the opponent per match 2705 today, 5876 with two halves, 5897 Borea.
+yolowen: "I like the shape of this", the recast should "rhyme with the spell its recasting". Every pair now shares one motion (thrust, burst, spin, pressure), his dark, the jelly's light; W2 blinds instead of slowing. Tested again: 5935, kills 66 : 25.
+
+## 2026-12-25 - Hadal: lance whirl and plunge open the recall, his stop senses his real speed (in the game, waiting for yolowen)
+yolowen after playing: the first two seconds of the recall "feel a little empty", spin the spear, then "a dramatic plunge into the ground, as if he's calling the jellyfish to him"; the brake looks "like he's coming to a screeching halt", "tune the halt so it senses his movement. If he's moving fast and comes to a quick stop, the skirt follows the speed".
+Recall: two turns of the lance over his head (.40 to 1.14), plunge at 1.50, one crimson ring runs out, the tentacles start down at 1.62. Broken off in the whirl, the lance runs out through `riptide` / `riptide_go`. Brake: soft, upright, 1.05 s; the rest is live in `hadalturn.js` `carry()`: joints of skirt, tentacles, cloak and filaments keep the speed he loses. Stopping from 230 / 335 / 440 / 700 throws the hem 0.28 / 0.32 / 0.37 / 0.52 m ahead of his hips.
+Checked: 127 tests pass; recall broken off by walk, stop, Q, W, recall and stun leaves nothing behind; skirt against the lance's shaft 0 contacts in live stops at four speeds and in the recall's opening (the check does find it when the lance is pushed in on purpose); 0.07 ms a picture. Films `review/hadal_joins/brake.jpg` (`scripts/hadal_brake_film.js`), `opening.jpg`. Before: `review/code_before_momentum/`.
+Next round: ways out of W, E, the idle and a stun; measure R and the basic attacks.
+Gotcha: `trail()` aims every joint back at its old place, so a throw put in before the aiming cancels itself; add it after. Gotcha: a check that only ever says "none" needs a control where it must say yes; mine had been measuring nothing.
+
+## 2026-12-24 - Hadal: recall "The Strand", the brake and Q's ways out are animated and in the game (waiting for yolowen)
+yolowen: "Animate all three". Nine clips (`riptide` again, `brake`, `riptide_go`, `strand`, `strand_in`, `pull`, `pull_go`, `drop`, `land`), baked with `scripts/hadal_joins.sh`; the ghostly tentacles are made in code (`web/src/view/strands.js`). His jelly no longer takes part in the recall: `come`, `goBack`, `locked`, `bell` are gone from `jelly.js`, the diving bell's effects from `hadalfx.js` and `heartjelly.js`.
+Checked: 127 tests pass; the recall broken off at 38 moments by walking, stopping, Q, W, a new recall and a stun, always whole and on the ground 1.2 s later; drawing the tentacles costs 0.6 ms a picture. Films `review/hadal_joins/strand.jpg`, `player.jpg`, `joins.jpg`, `beside_borea.jpg`. Before: `review/code_before_strand/`.
+Next round (told yolowen): ways out of W, E, the idle and a stun; measure R and the basic attacks.
+Gotcha: a way out that begins in the middle of another clip must begin moving (first pose 'G' in `seq`, not 'f'), or he hangs for a moment. Gotcha: bright additive tentacles turn pink on sunny stone; dark crimson that covers what is behind it stays red.
+
+## 2026-12-24 - Hadal: storyboard of a new recall "The Strand", transition rule (waiting for yolowen)
+yolowen: idle "looks a lot better"; recall: his jelly stays where it is, ghostly red tentacles of its kind come down and one zips him home; and a rule: the animator works out transition animations (brake like Borea, Q's way out is stiff and badly timed). Storyboard only, nothing in the game changed: `review/hadal_strand/board.jpg` (`scripts/hadal_strand.sh`).
+Rule written into `docs/CHAMPION_STANDARDS.md` (Core 11, "Transitions" in chapter 4, order of work, checklist) and `roles/animator.md`. New check `scripts/hadal_joins_scene.js` films every join and prints its speed; result and plan in `docs/HADAL_MOVES.md`, "Joins to make". His Q hangs 0.15 s and then swings the lance a second time at 7 m/s: that is the stiffness.
+Gotcha: tentacles spread under a low open bell read as spider legs; keep them hanging together.
+
+## 2026-12-24 - Hadal: calmer idle, solemn recall "The Vigil", kit without zones on paper (waiting for yolowen)
+yolowen: "Current sway is a little too much - the idea is right, but let's tighten it up. Skirt puffing also clips through his spear. It also clips out during recall as well. The pose he takes when recalling is also kind of corny. Remember that he has been hardened by the depths - recalling should be a solemn thing, thankful that he's been able to fight one more day. I like the idea of him planting his spear down and waiting solemnly while the jelly brings him back to safety."
+New: the planted lance is solid for the skirt (`spared` in `hadal_jelly.py`), less than half the sway; recall: plants the lance, bows over it, hand on his heart at the end; the water under him goes from the dark up to light blue (before: down into the dark), slow heartbeats, no burst.
+Kit: "We may have to scrap the idea of the zones affecting gameplay"; proposal `docs/HADAL_KIT4.md`: press again within 4 s and the jelly casts its own half. The zones are still in the game until yolowen says yes. Before: `review/code_before_vigil/`.
+Measured: skirt against lance `watch` 0 of 113 moments, `plant` 0 of 23, `listen` 0 of 177, `bell` 1 of 161 (one picture in mid-swing). Motion idle 0.30 m/s (was 0.74), recall 0.17 (was 0.93): still on purpose. 129 tests pass. Films `review/hadal_watch/idle.jpg`, `recall.jpg`, `beside_borea.jpg`, poses `vigil.png`.
+New checks: `scripts/hadal_skirt_check.py` (skirt against lance, every third frame) and `scripts/hadal_grip_check.py` (right hand to shaft); run both on every clip with a planted lance.
+Gotcha: making room for the skirt pushed the lance out of his reach (hand up to 60 cm off the shaft). Fix the room and the grip together: stand him over the lance and grip lower. `listen` no longer tears the lance out of the ground, because it cut through the skirt.
+
+## 2026-12-24 - Hadal: idle and recall made again to flow, zone bonus stays 3 s, kit proposal (waiting for yolowen)
+yolowen after playing: "They are okay, but I don't feel they're as dynamic and dramatic as Borea. What if his body moved and flowed with the current, instead of resisting a current from a single direction?", and asked whether we read CHAMPION_STANDARDS: read, but this round was not checked against it. Measured: planted idle 0.27 m/s and recall 0.48 against Borea's 0.78 and 1.79. New: he rides the swell round the lance in a figure of eight; recall in acts over water that sinks from light blue to crimson, ending in his largest pose: he shoots up out of the bell, which turns over under him like a flower (`rising` in `hadalmodel.js`, `flip` in `heartjelly.js`). Now idle 0.74, recall 0.93 (the clip alone, without what the game adds): still half of Borea's, whose recall crosses 7 m. New checks `scripts/clip_motion.mjs` and `scripts/beside_borea_scene.js` (film `review/hadal_watch/beside_borea.jpg`), three new rules in the standards.
+Zones: leaving one keeps its bonus for 3 s (`minding`, `lingers`, `trailing` in `index.js`; ring at his feet), 4 new tests. Kit ideas on paper: `docs/HADAL_KIT3.md`. Films `review/hadal_watch/idle.jpg`, `recall.jpg`; before: `review/code_before_flow/`.
+Gotcha: the first try kept his largest pose behind a red bell on red water; only the film beside Borea showed that nobody could see it.
+Gotcha: the grip on a planted lance can come 45 cm off without showing in a still from the front; read "right hand to shaft" in `-- check`.
+
+## 2026-12-24 - Hadal: The Watch as idle, The Diving Bell as recall, in the game (waiting for yolowen's verdict)
+yolowen picked idle 3, with the "light is out" pose of idle 2 while the jelly is dark, and recall C, and asked: would enemies be confused by two jellies? Answer, built and tested: one jelly, always (rules in `docs/HADAL.md`). New clips `plant`, `watch`, `listen`, `curl`, `bell` (`scripts/hadal_jelly.py`; bake and export with `scripts/hadal_watch.sh`, about 6 minutes). Films `review/hadal_watch/idle.jpg`, `recall.jpg` (`scripts/hadal_watch_scene.js`, in two parts with `ONLY`). Rules in `jelly.js` (`come`, `goBack`), 5 new tests, 125 pass.
+Gotcha: a bell rib may not point steeper than 53 degrees up unless the clip says `steep`; before that it flipped over by up to 159 degrees in one picture. Stills never show it: run `-- check` on every new clip.
+
+## 2026-12-24 - Hadal: storyboards for the idle and the recall, yolowen chooses
+yolowen: "Let's storyboard a few different ideas for both so we can settle on one that really tells the story of the character." Idle: 1 The Gatherer (finds a pearl of light, tucks it under the bell), 2 The Depths (another stance in every zone and when the light is out), 3 The Watch (anchored to the planted lance, listening). Recall: A The Dive (black water opens, jelly sinks first, he follows), B The Ascent (the jelly carries him up, crimson to light blue), C The Diving Bell (the jelly closes over him). PM's pick: 2 as the standing pose with 1 as its rare moment; recall B. Nothing in the game changed.
+Sheets `review/hadal_boards/idle.jpg`, `recall.jpg`; draw again with `scripts/hadal_board.sh` (poses `hadal_board_poses.py`, pictures `hadal_board_scene.js`). Gotcha: tentacles spread out over the ground read as a spider from the game camera; let them trail to one side or coil under the bell.
+
+## 2026-12-24 - Hadal: the zones fade from light blue to deep crimson
+yolowen: "Screen flavor color should fade from a light blue to a deep crimson red, to drive home the story of leaving light and going into darkness." Colour follows the distance without steps (`deep()`, `fade()` in `hadalfx.js`): light blue, violet, crimson; edges, thread, circles, Q trail, jelly's ground light and healing glow all use it. Snap line is now pale. Film `review/hadal_crimson/film.jpg` (`scripts/hadal_fade_steps.mjs`). 120 tests pass. Before: `review/code_before_crimson/`.
+Gotcha: red light added to green grass is orange. The edge light first shifts the ground's own colour (multiply pass), then adds light. If a low-health warning ever comes, it cannot be red edges for Hadal.
+
+## 2026-12-24 - Hadal: lines on the ground where a zone ends, screen edges quieter
+yolowen: circles that show when you leave a zone, like Orianna's ball; they reform when the jelly has moved, slightly visible, never in the way; the screen effects can be less intrusive. `ZoneLines` in `hadalfx.js`: two circles (500 gold/violet, 1000 violet/blue), only for Hadal's own player, bright only beside him, drawn anew from his side in 0.6 s, gone during R and while the light is out. Edge light at about 60 percent. Film `review/hadal_circles/film.jpg`, `close.jpg` (`scripts/hadal_circles_steps.mjs`). 120 tests pass. Before: `review/code_before_zone_circles/`.
+
+## 2026-12-24 - Hadal: his four spells have their own animations, with the Cup Lance (waiting for yolowen's verdict)
+yolowen: "let's go ahead and start animating the spells". New clips `riptide`, `sand`, `send`, `dive`, `rise` in `scripts/hadal_jelly.py`; `bash scripts/hadal_spells.sh` bakes them and makes the game's file (45 s). W's ink is now a spray kicked out of the ground. Film `review/hadal_spells/film.jpg` (`scripts/hadal_spells_scene.js`), joins measured by `scripts/hadal_chain_scene.js`. 120 tests pass.
+Gotcha: while a glowing effect runs, colours mix in linear light, so the faintest gold on black shows as muddy brown: nothing may add light over the darkness. Before: `review/code_before_spell_clips/`.
+NEXT: yolowen plays them; then idle and recall; then sounds.
+
+## 2026-12-24 - Hadal after yolowen's first play: no more darkness, screen-edge light, snap to the middle zone with a warning, Cup Lance in his hand
+yolowen: too dark, looks nearsighted, fog of war is a core element; wants effects round the screen, an indicator before the snap, the snap into the middle zone; noticed the old weapon. All built. 120 tests pass. Pictures `review/hadal_kit2/film.jpg`, `match.jpg`, `lance.jpg`. Before: `review/code_before_screen_zones/`.
+NEXT: yolowen plays it, then the animations (Q, W, E, R, idle, recall) with the lance.
+
+## 2026-12-24 - Hadal: the heart-jelly kit is PLAYABLE (rough). yolowen played it
+yolowen: "Build it". Jelly, thread, three zones as bright, dim and dark water, Q Riptide, W Black Sand, E send, R blink and crush; borrowed animations, plain effects, no sounds. 118 tests pass, two computer matches of 12 min without errors.
+Fixed on the way: the game could stop when a picture was drawn while Hadal was still loading (`stage.js`). Pictures `review/hadal_kit2/film.jpg`, `match.jpg`. First kit kept in `review/code_before_heartjelly/`.
+
+## 2026-12-24 - Hadal: yolowen sets Q Riptide (short spiral dash), E moves the jelly, R blinks to it. yolowen said yes.
+W Black Sand; R also brings shield, darkness and crushing depth (PM's joining of yolowen's wishes). `docs/HADAL_DEPTH.md` version 7. Nothing built.
+
+## 2026-12-24 - Hadal: E Lifeline (he flies back to the jelly, shielded), R Crushing Depth.
+No recast to move the jelly any more: it comes by itself when the thread is tight, R sends it out. W Black Sand. Middle zone = faster, agreed. Dropped: Descent, the whale. `docs/HADAL_DEPTH.md` version 6. Nothing built.
+
+## 2026-12-24 - Hadal: passive with THREE ocean zones (yolowen), light collecting scrapped.
+Sunlight = spells heal, Twilight = open (PM: a hit makes him faster), Abyss = armour penetration. Spells the same in every zone (PM). `docs/HADAL_DEPTH.md` version 5. Nothing built.
+
+## 2026-12-24 - Hadal: heart-jelly moves to the PASSIVE (yolowen), Q W E all combat.
+yolowen wants the kit rounded out before any more assets or animations. `docs/HADAL_DEPTH.md` version 4: the jelly comes by itself when the thread is tight, or on a double tap of W; W is yolowen's own speed boost with stun again. Nothing built.
+
+## 2026-12-24 - Hadal: the bell becomes a HEART-JELLY (yolowen)
+yolowen: "one of the red jellies we conceptualized ... Call it something like a heart-jelly ... he uses this jellyfish for light when traversing the depths". Its glow is the border between near and deep. Rules: `docs/HADAL_DEPTH.md` (version 3). Picture: `review/hadal_ideas/heartjelly.jpg`. `web/` untouched.
+
+## 2026-12-24 - Hadal: diving bell, simpler version 2
+yolowen likes the idea; worries about repositioning, counterplay, the bell under his tower and too many commands. `docs/HADAL_DEPTH.md` rewritten: two states instead of three, one button that calls the bell to where he stands, a 1500 line that cannot reach mid lane from the tower, a breakable bell, no second presses.
+
+## 2026-12-24 - Hadal: yolowen's DIVING BELL, depth = distance from it (version 1, three depths)
+yolowen: "the further or closer you were to the diving bell, or whatever you want to call it, your abilities changed or got stronger"; the bell can be set in place and recalled.
+Worked out as a kit in `docs/HADAL_DEPTH.md` (three depths; Q Lifeline, W the bell, E Black Sand that becomes The Long Fall, R The Silent Giant home to the bell). Picture `review/hadal_ideas/bell.jpg`. Next after a yes: rough playable version with plain effects. `web/` untouched.
+
+## 2026-12-24 - Hadal, second pass: six moments of the dive. yolowen answered with the diving bell (above)
+yolowen: "more of the spells should play into the storytelling of a deep sea warrior venturing into the deepest part of the ocean. Let's have the agent come up with a couple more poses." The animator invented eight, six were posed.
+Sheet `review/hadal_ideas/dive.jpg`: 10 The Long Fall, 11 The Trench, 12 Crush Depth, 13 The Silent Giant (whale, ultimate), 14 The Find, 15 Lifeline. First nine: `review/hadal_ideas/sheet.jpg`. Ideas, PM's pick, how to draw it again: `docs/HADAL_SPELL_IDEAS.md`.
+PM's pick: passive The Find, Q Lifeline, W Black Sand, E The Long Fall, R The Silent Giant with yolowen's darkness in its wake. `web/` untouched.
+
+## 2026-12-24 - Hadal: nine dynamic shots for a new kit. yolowen wants a SECOND PASS with more story (the dive to the deepest place)
+yolowen on the kit: "I don't think I'm super pleased with the overall kit just yet. It feels uninspired." Wanted: Hadal posed "in a few different dynamic shots to help inspire us to come up with new spells", as for Borea.
+Sheet `review/hadal_ideas/sheet.jpg`; ideas, poses, PM's pick and how to draw it again: `docs/HADAL_SPELL_IDEAS.md`. 1 Harpoon, 2 The Lure, 3 Engulf, 4 Black Sand (yolowen's idea), 5 Medusa Waltz, 6 Lantern Bloom, 7 Living Reef, 8 Riptide, 9 The Whole Weight of the Sea.
+Stills only, `web/` untouched. After the pick: new rules in `HADAL.md`, rough playable version, then animation; the Cup Lance as a real game model in the same round.
+
+## 2026-12-24 - Hadal's coral weapon: four looks. yolowen picked 3, CUP LANCE
+In his hand in the real game: `review/hadal_weapon/look.jpg` (trident on top for comparison), close-ups `close.jpg`. 1 Branch Spear, 2 Reef Club, 3 Cup Lance (point of a spear, weight of a club; its red cups could light up with the lights he carries), 4 Antler Blade (broad, for kicking up ink). PM recommends 3.
+Pale coral reads far better against his dark crimson than the grey rock did. Looks only: dense sculpts with painted corners (100,000 triangles and more); the chosen one must be rebuilt at about 2,000 triangles (trident: 1,410) with its paint in the texture, in `hadal_parts.py`. Nothing in the game has changed.
+Make them again: `bash scripts/hadal_weapon_looks.sh` (about 25 s, game running); shapes in `scripts/hadal_coral_looks.py`.
+
+## 2026-12-24 - Standards for every new champion, written by a new role: Director of Product. In use; three questions open
+Linked in the notes, the role files and the PM skill after yolowen's "Add the links" (2026-12-24). That is a yes to using it, not to every judgement in it.
+yolowen asked for a brief on Borea's principles that future agents can work from. Result: `docs/CHAMPION_STANDARDS.md` (Core for everyone, then chapters for model, colour, animation, effects, sound, order of work). Role: `roles/director.md`.
+Drafted from yolowen's own messages, the approved and rejected work, and measured files. PM checked quotes and numbers. Then a fresh agent used only this document for an invented champion (a lighthouse keeper of storm and salt): it worked, and its findings are in.
+Open: which of its judgements yolowen shares (Borea's W as "too many flakes"; must every champion be serious; own recall and defeat scene for each); yolowen was asked twice and has not answered, see `docs/NOW.md`. Not settled by any approved example: ranged attacks, people, effects always on the body, large ground areas.
+
+## 2026-12-24 - Hadal the jellyfish: all 19 moves and the turning are IN THE GAME. model and animation LIKED by yolowen. NEXT ROUND below, not started
+yolowen, 2026-12-24, after playing the full jellyfish set: "Looks really good. I really like his new model and animation - you did a great job bringing jellyfish warrior to life. We could definitely do some more work on his basic spells, idle animation, recall animation, and maybe reworking his trident to be more of a club or spear of deep sea coral. W Burst animation could be a little bit more dramatic, and I think it would be cool for the E if he used his weapon to kick up ink from the ground, almost like a sand spray. We can tackle this tomorrow, since it's late and I want to go to sleep."
+Liked, keep: model, jellyfish motion. To do:
+1. Weapon FIRST (a "maybe": show looks before building): club or spear of deep sea coral instead of the trident. It decides the poses of E, Q, idle and recall, so settle it before animating.
+2. E: he kicks ink up out of the ground with the weapon, like a sand spray. Replaces both the plunge and the flat black stripe. The rules (line, damage, blind) can stay.
+3. W burst: more dramatic. 4. Idle: rework. 5. Recall: rework.
+6. "Basic spells": more work; ask what bothers yolowen beyond E and W (movement, effects or how they play?), Q above all.
+Snapshot of what yolowen liked: `review/code_hadal_jelly_liked/`, `review/hadal_moves/hadal_jelly_liked.glb`.
+yolowen wants to judge walking and turning "in the context of the whole kit" and then give overall feedback. No more partial previews.
+Model file `web/public/champions/hadal/hadal.glb` = `review/hadal_moves/jelly4.glb` (8.1 MB). Seen in the real game: `review/hadal_moves/moves.jpg` (abilities), `life.jpg` (standing, stun, recall, arriving, attacks, defeat, coming back), `match.jpg`, `turn.jpg`.
+- Turning: `web/src/view/hadalturn.js`. Moves melt into each other along one fixed path (`Melt` in `hadalmodel.js`): 951 interruptions, 0 flips (before: 70); check with `scripts/hadal_cut_check.js`.
+- His own defeat (`fallen` in `hadalfx.js`): the deep opens and takes him; he used to burst into Borea's colours.
+- Still weak: effects are the rough ones (ink stripe, target-like mark), no sounds, small petal/cloak crossings close up. Next after yolowen's feedback: effects, then code-made sounds as takes.
+Rollback: `review/code_before_hadal_turn/`, old model `review/hadal_moves/anim_spider.glb`.
+
+## 2026-12-24 - Hadal: real body and 18 animations are IN THE GAME. yolowen played: SPIDER, not jellyfish. Being redone
+yolowen: model "looks pretty good", keep the aggressive lean; skirt and tentacles must be a jellyfish's, "swimming through the air"; more drama, Borea's principles, squash and stretch. New guide: top of `docs/HADAL_MOVES.md`. Clips keep their names.
+First four rebuilt as a jellyfish (`idle` `glide` `stab` `rip`: `review/hadal_moves/jelly.glb`, strip `jelly1.jpg`, film `jelly_film.mp4` by `scripts/hadal_jelly_film.js`). NOT in the game yet: clips without size tracks would leave him stretched, so all 18 go in together.
+Then `jelly2.glb` (strip `jelly2.jpg`): faults of those four mended, new `attack1` `attack2` `stance`; attacks tried in the game, hits on time. WHEN WIRING IN: export with `--fps 120`; `hadalmodel.js` must go to the loop `stance` when an attack clip has run out (now he stands frozen about 0.5 s until the next blow) and for about 2.5 s after the last one. yolowen on the film: "New jellyfish motif is fantastic, well done! I'm down to animate the rest. What if we also gave him some turn tech, like we did with Borea?"
+Turning: `web/src/view/hadalturn.js` (every joint of skirt, tentacles, cloak keeps its old heading a little longer than the one before; look first, bank, trident follows the hand; over 100 degrees = brake with the open bell and jet off). `hadalmodel.js` also plays `stance` between and after blows. Looks only, no rule changed. Film `turn_film.mp4`, before/after `turn.jpg`. Code before it: `review/code_before_hadal_turn/`.
+Menu name "Hadal (in progress)". Body `web/src/view/hadalmodel.js`, model `web/public/champions/hadal/hadal.glb` (7.2 MB, from `review/hadal_moves/anim.glb`), rules unchanged. Film `review/hadal_moves/film.jpg`, match `match.jpg`, strips `anim2.jpg` `anim3.jpg`. 109 tests pass. Code before it: `review/code_before_hadal_model/`.
+Fixed on the way: attacks hurt before the trident arrived (`figure()` did not pass `hit`); R's black ground swallowed his tentacles; after a recall he rises at his base.
+Still weak: closed cloak shows a dark gap in front (W); one-frame flicks when a move is cut short (rip, ink, attack2, into die); hem slightly in the ground in places. Effects are still the rough ones (ink, target-like mark), no sounds.
+
+## 2026-12-23 - Hadal: model APPROVED for animation, yolowen picked his moves, animation under way
+Pick: Undertow for stab, rip, ink and darkness; Hunter for everything else (`docs/HADAL_MOVES.md`).
+First four clips made (`review/hadal_moves/anim1.jpg`): stab and glide good; sent back: stance (trident back, as in glide), rip (must match the picked still), tentacles like spider legs in glide. The other 14 clips follow in the same go.
+Real body for the game: `web/src/view/hadalmodel.js`, NOT connected yet (`stage.js` still makes the stand-in). Check it with `scripts/hadal_body_check.js`. To connect: `hadal.glb` to `web/public/champions/hadal/`, `HadalModel.load()` in `stage.js`.
+yolowen: "Yes, animate him". Three directions as still pictures first (`docs/HADAL_MOVES.md`), yolowen picks, then animation. Approved model kept as `review/hadal_model/hadal_approved.blend` and `.glb`. Not in the game yet.
+
+## 2026-12-23 - Hadal: real model, round 3
+Reshaped and fully repainted after yolowen's "unfinished" and "more demonic than deep sea": octopus arms with suckers, fish-fan crown, gills, webbed hands, rippling mantle, no spikes. Cloak unchanged (not picked by yolowen). 23,094 triangles, 138 bones, two 2048 textures. Sheet `review/hadal_model/sheet.png`; older rounds kept beside it.
+PM: ready to animate. Small things left: step where arm meets chest, bare nape, hem tips in the picture pose. From behind he is nearly all cloak, so red and black still carry the mood there: offer yolowen sea markings on its back.
+
+## 2026-12-23 - Hadal: real model, two rounds, a third under way. Not in the game yet
+yolowen on round 2: "Looks unfinished, and reads more as demonic than deep sea." Change head, body and arms, skirt and tentacles; the cloak was not picked and stays. Directions: `docs/HADAL_MODEL.md`, top.
+Built, painted and rigged by script in background Blender (`scripts/hadal_build.py` > `hadal.blend`, about 18,000 triangles, 138 bones, two 2048 textures, every corner weighted). Brief, bone list and gotchas: `docs/HADAL_MODEL.md`. Sheet: `review/hadal_model/sheet.png` (game, close-ups, beside yolowen's picture); round 1: `look_round1.jpg`.
+PM: body, face, cloak and tentacles good. Still open: skirt petals jagged, hair too spiky, crown a bit like a flower, cloak red a touch too pink, arms poke through the closed cloak a little. No animations yet; the playable Hadal is still the stand-in.
+
+## 2026-12-23 - Hadal: yolowen wants to keep going
+yolowen, after the rough version: "Could definitely use some work on animations and the model, but I would definitely be open to keep working on this one."
+Next: a proper look before any animation. Sculpt him closer to `refs/champion2/yolowen_reference.webp` than the stand-in, try versions of the cloak's BACK (what his player mostly sees), judge from the game camera, show yolowen one sheet. Only the picture was looked at so far; nothing sculpted, no game code changed.
+Editing `web/src` reloads an open game: sketch in `scripts/` or on a second copy of the game (`game_shots.mjs --site`).
+
+## 2026-12-23 - Hadal: rough version playable
+yolowen: "Build it". All four abilities, Heartlight and Bring It Home, with a stand-in body and plain effects; no sounds, no final model. What was decided on the way and what is missing: `docs/HADAL.md`, "The rough version".
+Shared rules: blind, zones of darkness, `onSlay`, `onRecalled`. Borea, map and match play as before. 108 tests (16 new). Played for real by script, alone and in a match; not yet by a person. Pictures: `review/hadal_rough/film.jpg`, `match.jpg`. Rollback: `review/code_before_hadal/`. Not on GitHub.
+Rule tests do not run the effects: a crash on their first frame only showed in the real game. Always film new effects.
+
+## 2026-12-23 - Second champion: Hadal, the Abyssal Guardian. CONCEPT agreed with yolowen, nothing built
+yolowen brought a picture (`refs/champion2/yolowen_reference.webp`, "Mine or made for me") and stopped the PM's own three ideas before any was drawn. Name and collecting lights from enemies: "I like". Trident of deep-sea rock and Q, W, E, R are yolowen's; numbers, blind = attacks miss, the R heal and Bring It Home are the PM's. All of it: `docs/HADAL.md`.
+Sheet `review/champion2/sheet.jpg` (first ability idea: `sheet_first_idea.jpg`), staged in the real game by `scripts/champion2_look_scene.js`: a stand-in for pictures only, not loaded by the game. Borea (Kit), map, match and `web/` untouched.
+Next, if yolowen agrees: a rough playable Hadal from `web/src/champions/blockout/`, before any final model, animation or sound.
+
+## 2026-12-23 - Kit is now Borea, The Colors of the Sky
+yolowen chose the name, the title and the story (BRIEF.md, top). Visible texts only: menu, ability panel and tooltips, loading box (now with the title). Files, folders, ids and code keep "kit". 92 tests. Picture: `review/match/borea_name.jpg`. Rollback: `review/code_before_borea/`. Not on GitHub.
+
+## 2026-12-23 - Mantle (Q) leaps over minions. In the game, APPROVED by yolowen ("Feels right")
+yolowen: Q in a minion wave feels weird, Kit does not move at all. Measured in 19 waves with the cursor far ahead: 0 u before, 250 u now. Rules in KIT.md. An enemy champion on the way still stops the pounce (told yolowen, can change).
+Also: standing champions are no longer stuck inside minions, those slide out from under them (`lane.js` `makeRoom`); `slipUntil` in `champion.js` lets Kit leave a wave after the landing. Picture: `review/match/mantle_in_wave.jpg`. 92 tests. Rollback: `review/code_before_q_through/`.
+
+## 2026-12-23 - Black box on level-up: fixed
+yolowen won a match (6 to 5, 19:34, level 15 against 13, Fair) and saw a black box whenever a champion levelled up. Cause: the level-up light column (`guardfx.js`) took `pow` of a number just below 0 on its top edge; that one invalid pixel was smeared into a big square by the glow, which only runs while something glows, so it never showed on a quiet screen.
+Fixed in the column and in `glow.js` (invalid pixels are dropped, so no effect can do this again). Scan of every frame: 228384 black pixels before, 0 after. When checking an effect, check it with the glow running too.
+
+## 2026-12-23 - Flight and E, after yolowen played the match. APPROVED ("Feels right", 2026-12-23)
+yolowen: stacks on Kit's health bar, a more dramatic change from ground to flying, attacks refresh Flying, E point blank OR a drawn line.
+1. Health bar: four segments under it (the last one before flight is brighter); while flying one bar empties with the time left and flashes when a hit fills it (`hud.js` `stacks`).
+2. Every flying attack that hits starts the 4 s again. Measured: attacking waves without a pause, Kit now stays up 16 to 36 s instead of 4.
+3. E is a line, tapped or drawn (`featherLine` in `kit/index.js`, `drawn` abilities in `controls.js`). It goes through everyone, so one E does about 50 % more to a whole minion wave (172 against 113); the most it can do to one enemy is unchanged. Pickups give less, see KIT.md.
+4. Take-off (passive only; W and R keep theirs): anim pass 15 `_soar` (coil, straight up, wings snap open at the top) and `soar` in `hunt.js` (one ring, wind after Kit, wings of light). Sound unchanged. Pictures: `review/takeoff/`.
+88 tests. Rollback: `review/code_before_flight/` (code and kit.glb), `scripts/anim_lib_pre_anim15.py`, `kit_champion_lowpoly_pre_anim15.blend`.
+The full model export takes over two minutes: run it in the background.
+
+## 2026-12-23 - Footsteps and horns: softer and rarer (yolowen, after playing: both "Too loud" and "Too often"). APPROVED ("Feels right")
+Steps: 6 dB down (stone -15 to -21, grass -12 to -18) and two a running cycle instead of four (`footfalls` in `kit/index.js`). Horns: a wave only gets one when it brings a siege minion (every third, about every 90 s) and never within 10 s of another horn; wave -13 to -19, match start -8 to -13, guardian slain -9 to -13, tower won -8 to -12, tower lost -10 to -14. Victory and defeat, the guardian and all other sounds unchanged. 86 tests pass, recorded silently again.
+
+## 2026-12-23 - World and match sounds in the game (yolowen: "Use your picks", the first take of every group). APPROVED after the footsteps and horns were softened, see above
+`view/worldsound.js` decides (its `WORLD_SFX` has files and levels), files in `web/public/world/sfx/` and `web/public/champions/guardian/sfx/`. Garden and water loop (`audio.loop`; quiet in a hidden tab), footsteps follow the running clip (`footfalls` in `kit/index.js`), stone or grass by the map, the guardian is heard from where it stands and not when hidden (`fx.voice`), a stopped blow stops its sound.
+The big call sounds at the start of a match, or with the first wave if the first click comes later. New because the ping sounds needed it: G "on my way", V "danger" at the cursor, at most three in 4 s.
+Checked: `scripts/world_sound_scene.js` records 44 s of the real game silently: every sound on time, loudest moment 0.84 (quake) at full volume, nothing clips. 86 tests. Measured, not heard by the PM. Rollback: `review/code_before_world_sounds/`.
+
+## 2026-12-23 - Longer lane, slower waves, and a 1v1 match. In the game, APPROVED by yolowen after winning a match ("Feels right", 2026-12-23)
+yolowen: bigger lane, slower waves, "a real in-game scenario", more world sounds. Chose "1v1 lane match" against "a stone guardian".
+Lane: about twice as long (`LANE` in `maps/garden.js`), two towers and a crystal per side, minions 250 instead of 325 (first clash after about 21 s, was about 12), a tower is safe while the one in front stands. The ground is painted in five sheets (`SHEETS` in `view/garden.js`).
+Match: `engine/match.js` (all numbers in `MATCH`: start at level 3, R from 6, gold, XP, three goods to buy at the base), `engine/rival.js` (the computer player: Gentle, Fair, Fierce; same orders as a person), `champions/guardian/` (rules), `view/guardian.js` (body), `view/guardfx.js` (warnings, cracks, stun stars, level light), `view/matchhud.js` (score, shop, small map, end). Menu "Play": 1v1 match, Free practice, Training dummies.
+Changed for Kit: a stun, knock-up or shove now ends a spell or a wind-up. Kit's own numbers are untouched; in a match bonus damage starts at 12 (60 in practice).
+Balance, computer against computer on Fair: Kit wins more duels, towers fall on both sides, 14 to 17 min and longer. Someone who never shows up loses after about 10 min. Not yet played by a person. 79 tests; 8 ms per picture at 1080p in a full fight, as before.
+The guardian's look: yolowen chose the Gatekeeper (`review/guardian/looks.jpg`); Bell Warden and Autumn Lion stay in `view/guardian.js`, mostly unanimated. Open: how the match plays. The world sounds are in, see above. Sheets: `review/match/`. Rollback: `review/code_before_match/`.
+Whole-page pictures: `node scripts/game_shots.mjs --query "&scenario=match" --pages steps.mjs`.
+
+## 2026-12-23 - Screen shake removed everywhere. Signed off by yolowen: "Feels right"
+yolowen: "Can we remove the screen shake? It's a little jarring". All 18 calls, `fx.shake` and the camera part in `stage.js` are gone (spells, third claw hit, defeat, tower hits and falls, recall). New effects must not bring it back: weight comes from pose, dust, light and sound. Rollback: `review/code_before_no_shake/`.
+
+## 2026-12-23 - The recall has its sound: "A day in eight seconds" (yolowen took the PM's pick). In the game, signed off by yolowen: "Feels right". The recall is finished
+`web/public/champions/kit/sfx/Recall_*.wav`; when each starts: `recall.sounds` in `champions/kit/index.js`; `playRecall` starts them on the game's clock, `hushRecall` (from `cancelRecall` and `onDeath`) fades them in 0.15 s.
+Recorded silently in the real game with `scripts/recall_sound_scene.js` (replace PART by 0, 1 or 2; the three can run at once): hatch 0.53 at 6.20 s, landing 0.48 at 8.40 s, as on the listening page; silent 0.35 s after five interruptions. 70 tests, build. Rollback: `review/code_before_recall_sounds/` (its tail fix is already in).
+
+## 2026-12-23 - Sounds for the recall, made by code (picked, see above)
+Three whole styles, `scripts/sfx_recall.mjs` + `scripts/sound_page_recall.py` -> `review/sounds_recall/listen.html` (plays with a film, whole or one moment at a time): A day in eight seconds (PM's pick), Something alive in there, Starburst. Only Starburst has notes besides a low hum: two faint glints.
+Six parts so an interruption can stop them: wrap, inside, crack, hatch (loudest, 6.17 s), leap, home. When they fall and how loud: `PARTS`. Levels are for a file peak of -1 dB; the three styles of a part are equally loud. Check: `scripts/recall_mix.mjs`. Hatch -18.7 dB, a little above Kit's Updraft (-20.2). Measured only, not heard by the PM.
+To wire in: play all parts from `recall()`, keep the handles, stop them in `cancelRecall` and in `die`; `home` from `arrive`; `inside` as `soft`.
+Fixed on the way: facing up the lane, Kit's tail tip stuck out under the cocoon until 2.5 s. `recall.turn` 2.4 -> 1.15: Kit turns to the camera while the silk winds. 69 tests, interruptions clean.
+
+## 2026-12-23 - Recall, the middle ground (effects only; signed off by yolowen: "Feels right")
+yolowen on the calm version: "Can we find a middle ground between this and the first iteration? This one feels a little TOO muted". Kept quiet: the whole time Kit hangs in the cocoon. Rich again: dawn (12 sparks, 5 silk threads), sunset (20 embers), hatch (20 rays, 2 rings, 46 silk pieces, 52 sparks, second aurora with pink at 60 %), leap and landing (three tails). Clouds clearer, second faint star layer, soft sun rays, 7 light spikes before the hatch. Pool radius 265.
+Compare `review/recall/three_versions.jpg`; the others are kept as `review/recall/skyrecall_busy.js` and `skyrecall_calm.js`.
+
+## 2026-12-23 - Recall tidied up (effects only; yolowen: too muted)
+yolowen: "Recall looks good, but I'm wondering if we can make it less visually busy. The pool of the sky is a good idea, but right now there's a lot going on." Rule used: one star per moment (pool, then cocoon, then Kit); night in green, teal and violet only.
+Gone: all sparkles by day, sun rays, light spikes round the cocoon, stars on the silk, the small star layer, the second aurora, pink. Fewer: hatch rays 30 to 12, rings 3 to 1, silk pieces 84 to 26, loose sparks 349 to 48, silk threads 7 to 3, landing sparks 80 to 18. Softer: clouds, pool rim, cracks. Pool radius 285 to 250. Clip, timing and rules unchanged.
+Compare `review/recall/tidy_compare.jpg`; the busier version is kept in `review/recall/skyrecall_busy.js` (copy it over `web/src/view/skyrecall.js` to go back). 69 tests, no black pixels, interruptions clean, speed as before.
+
+## 2026-12-23 - The cocoon recall (pass 14): built; yolowen: "looks good", asked for it calmer
+yolowen: "What if we combined the cocoon with the day/night cycle one? Kit encapsulates itself into a cocoon, then bursts through the night sky?" Timeline (8 s): dawn, Kit opens its wings to the sun (0-0.9); silk winds up from below (1.0-1.7); the sun crosses while Kit hangs inside and pushes at the shell (3.2, 4.3, 5.1, 5.5); night falls and light cracks the silk (5.2-6.1); hatch at 6.17 with rays, aurora and all four wings open to the camera; leap at 7.72; lands at home out of a falling star (`spawn` clip).
+Clip: `Anim.recall`, built by `scripts/anim14_build_bg.py` (`-- --glb review/recall/try.glb` = quick preview, no save). Light: `web/src/view/skyrecall.js` (times in `AT`, colours of the hours in `DAY`). Rules: `RECALL` in `champion.js`; `recall: { turn }` in a champion's definition turns the scene on (Kit turns to the camera unseen inside the cocoon at 2.4 s). Radius 285; hits and orders cancel it as before, the sky fades in 0.4 s and the silk falls apart.
+Lessons: facing the camera, wings need about -74 pitch to show their faces (facing away: -30 to -46); clamp uv in shaders on curtains, one overflowing pixel turns into black blocks in the glow; hashes built on sin() give blocky clouds, use the one in skyrecall.js. Checks: `scripts/recall_check_scene.js` (every frame for black pixels, six interruptions, glow off), `scripts/recall_speed_scene.js`, `scripts/compare_glb.mjs` (what changed between two models). Results: 69 tests, no black pixels, 39 other clips and the mesh identical to before; about 11 ms per 1080p picture against 10 standing; the first B no longer hitches (`warm` in skyrecall.js really draws everything once behind the loading box; without it 110 and 72 ms). When timing, wait for the graphics card after every picture, or skipped ones pile up and look like freezes. Rollback: `kit_champion_lowpoly_pre_anim14.blend`, `review/code_before_recall/`. No sound yet. Sheet `review/recall/film.jpg`.
+
+## 2026-12-23 - Recall ideas (pictures only; yolowen chose 3 + 1 combined)
+yolowen wants small vignettes for the recall (B), theme: Kit as the embodiment of the colours of the sky. Four storyboards, staged in the real game with existing poses: 1 A Whole Day in Eight Seconds (PM's pick), 2 The Last Firework, 3 Aurora Cocoon, 4 After the Storm. Sheet `review/recall_ideas/sheet.jpg`, scene `scripts/recall_ideas_scene.js` (run with `game_shots.mjs --run`).
+Facts for the build: the channel is 8 s, any order or damage cancels it, today it has the body clip `recall` and no light or sound. It must end cleanly at any moment when cancelled, and stay inside about 300 units so it does not hide a fight.
+
+## 2026-12-23 - The polished Kit is in the game (yolowen chose "Same Kit, polished", played it and signed it off: "Feels right")
+`kit_champion_lowpoly.blend` = `kit_model2_same.blend` now, `kit.glb` exported from it (40 clips, 14,348 triangles, 2.9 MB). Same skeleton, every animation value identical to the old file (3,840 channels compared). Tests 68/68, build fine.
+Filmed 15 moves in the real game (walk, turn, attacks, Q/W/E/R on the ground, Q/E/attacks in the air, recall, both defeats): nothing tears, wings and antennae glow, defeat drains and dissolves. Speed about the same (10 to 12 ms per 1080p picture for both).
+Back to the old model: `kit_champion_lowpoly_pre_model2.blend` and `review/code_before_model2/kit.glb`. Rebuild scripts in `scripts/model2/` start from that old file. The bolder looks stay in `review/model2/bold/`.
+New: `game_shots.mjs --film` (moves in motion as rows of frames) and `--perf`; `export_web_glb.py -- --out <file>` for a full export to a test place.
+
+## 2026-12-23 - Model pass 2: polished Kit and three bolder looks (pictures only, NOT in the game, waits for yolowen's choice)
+yolowen: "Same Kit, better made", then "I would also be interested in seeing what a bolder redesign looks like too." Sheet: `review/model2_compare.jpg`; shared brief: `review/model2/BRIEF.md`. Three agents (wings, body, bold), reviewed by the PM.
+Same Kit: `kit_model2_same.blend`, built by `scripts/model2/same.py` (body.py + body_paint.py, then wings.py) from the untouched game file, about a minute. 14,348 triangles, same skeleton, `GAME_Antennae` is new, `GAME_Cards` is empty. Face mesh unchanged.
+Bolder looks (3D sketches, same skeleton): a Storm Owl, b Luna Drake, c Silk Monarch: `scripts/model2/bold.py`, `review/model2/bold/`. PM's pick of the three: Silk Monarch.
+New tools: `scripts/game_shots.mjs` (pictures of any model in the real game, about 17 s, no open tab touched) and `export_web_glb.py -- --model-only` (10 s instead of 4 minutes).
+Sent back by the PM on the way: leaf-like feathers and wing roots, too much teal, startled eyes, long pink-tipped shoulder feathers that read as bunny ears.
+Not checked: the moves in motion, wing glow during abilities, speed, the full export. Known: wing root goes into the shoulder feathers at the top of the flap; in recall a wing passes the lower face; the back of the head still has leaf-like green feathers.
+
+## 2026-12-22 - Kit's defeat has its sound: "Last cry" (yolowen's choice). Signed off by yolowen 2026-12-22: "Feels right"
+Files `Defeat_cry.wav`, `Defeat_crash.wav`, `Defeat_breath.wav`; keys `cry`, `down`, `breath` in Kit's `sfx`, started in `Kit.onDeath`; `Kit.update` stops the cry at the landing (0.8 s, in the air 0.6 s).
+Fixed on the way: Kit dying during the Moth Dust shiver left `shakeSound` set, so the next Updraft had no dust sound.
+Checked: 68 tests, build, real sound mix of both versions in the browser (loudest 0.75, no clipping). Rollback: `review/code_before_defeat_sound/`.
+Lesson: the way to check sound timing is an OfflineAudioContext put in as `lab.audio.ctx` with `suspend()` stepping `lab.frame`: silent, exact, works in a hidden tab. And a tab I opened becomes yolowen's once it has been shown to them.
+
+## 2026-12-22 - Kit's defeat (pass 13): in the game (signed off by yolowen 2026-12-22: "Feels right")
+yolowen: "Kit's defeat". Two new clips, `defeat` (down at 0.80 s) and `defeat_air` (down at 0.60 s), builder `Anim._defeat`, built by `scripts/anim13_build_bg.py`: blow, last beat, a wing gives way, crash, head goes down last, stillness. `_drape` lays each wing on the ground whatever the body does.
+Game: `def.defeat` in `kit/index.js` holds clips, landing times and when the colour drains (1.3 to 3.1 s, wingtips first) and the body dissolves (3.7 to 5 s). Light, feathers and the shader patch (`mortal`): `web/src/view/defeat.js`. A champion without `def.defeat` still gets the old flinch.
+Fixed on the way: every glowing ring was too dim over a third of its circle, with a visible seam (`show(-0.01` is now `show(-1`), so the rings of Q, W, R and the attacks are complete too.
+Sound: three styles, `scripts/sfx_defeat.mjs`, page `scripts/sound_page_defeat.py` -> `review/sounds_defeat/listen.html` (plays with a film of the game). PM's pick: "Last cry". Three parts: `blow` (stop it at the landing), `down`, `fade` (from 1.3 s). Wired in, see the entry above.
+Checked: 67 tests, build, browser with glow on and off, champion switch during a defeat, colours back after the return, slowest frame 17 ms. Sheet `review/defeat_game.png`. Rollback: `kit_champion_lowpoly_pre_anim13.blend`, `review/code_before_defeat/`.
+
+## 2026-12-22 - The project is on GitHub, public
+yolowen: "Maybe I can upload this project to Github?", then "Keep it public". https://github.com/yolowen/LolChampTester (branch main). The working folder is NOT a Git folder: `scripts/publish_github.mjs` builds a clean copy in `github/LolChampTester/`, which is the Git folder.
+To publish a new version (only when yolowen has approved a pass and says so): `node scripts/publish_github.mjs`, it must end with "clean", look at `git status` in the copy, run the tests there, commit, push. Changed a .blend? First `blender -b <file>.blend --python scripts/publish_blend_bg.py -- C:/Users/Public/<new folder>`, move the result into the copy, delete the rest.
+Left out on purpose: `refs/` pictures (other artists), ElevenLabs files, Unreal leftovers, renders, old Blender versions, listening pages. Private paths and names are replaced in texts, PNG metadata is stripped, commits use GitHub's no-reply address. The old versions still exist on this computer only.
+
 ## 2026-12-22 - Lane sounds are in the game (signed off by yolowen 2026-12-22: "Feels right")
 yolowen: "Use your picks" (Stone on stone, Soft flame, Mortar, Rockfall, Angry crystal, Slow collapse). Files: `web/public/lane/sfx/`. Rules, levels and hooks: `web/src/view/lanesound.js` (`LANE_SFX`, `GAP`, `DUCK`, `heard`). It only decides, `audio.js` plays.
 `audio.js`: two sound sets (champion, lane), so changing champion keeps the lane's; `play(key, lead, rate, { db, pan })` for sounds out in the world. `soft: true` in a champion's `sfx` = the lane does not step back for it (Kit: swing, pickup, dust).

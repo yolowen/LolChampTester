@@ -10,7 +10,7 @@ import lane from '../src/maps/testlane.js';
 import garden from '../src/maps/garden.js';
 import { Lane, Minion, RULES } from '../src/engine/lane.js';
 import kitDef from '../src/champions/kit/index.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { LaneSound, LANE_SFX, GAP } from '../src/view/lanesound.js';
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} expected ${b} +-${tol}, got ${a}`);
@@ -49,9 +49,9 @@ test('heavy attack is mixed in but never twice in a row, and never opens', () =>
   assert.deepEqual(of('attackStart').slice(0, 5).map(e => e.clip), ['attack1', 'attack3', 'attack2', 'attack3', 'attack1']);
 });
 test('fourth hit takes flight for 4 s; flying attacks are faster and add magic damage', () => {
-  const { kit, d, run, of } = setup(); d[0].maxHp = d[0].hp = 1e6; kit.orderAttack(d[0]); run(11);
-  const start = of('flightStart')[0], end = of('flightEnd')[0], hits = of('attackHit');
-  near(start.t - hits[3].t, 0.01, 0.02, 'flight after 4th hit'); near(end.t - start.t, 4, 0.25, 'flight length');
+  const { w, kit, d, run, of } = setup(); d[0].maxHp = d[0].hp = 1e6; kit.orderAttack(d[0]); run(15); assert.ok(kit.flying, 'attacks keep Kit up'); assert.equal(of('flightStart').length, 1); kit.stop(); const last = of('attackHit').at(-1).t; run(6);
+  const start = of('flightStart')[0], end = of('flightEnd')[0], hits = of('attackHit'); assert.ok(w.time > end.t);
+  near(start.t - hits[3].t, 0.01, 0.02, 'flight after 4th hit'); near(end.t - hits.at(-1).t, 4, 0.05, 'the last hit starts the 4 s again'); assert.ok(hits.at(-1).t - last < 0.5);
   const air = of('attackStart').filter(e => e.t > start.t && e.t < end.t); assert.ok(air.length >= 3);
   for (let i = 1; i < air.length; i++) near(air[i].t - air[i - 1].t, 0.919, 0.02, 'air interval');
   assert.ok(of('damage').some(e => e.type === 'damage' && e.label === 'Flying'));
@@ -79,6 +79,30 @@ test('Q without a pin: goes to the cursor, at most 250, wings still hit for one 
   let s = setup({ dummies: [{ x: 150, z: -250 }] }); s.kit.cursor = { x: 0, z: -900 }; s.kit.press('Q'); s.run(0.6); near(s.kit.pos.z, -250, 0.5); assert.equal(s.of('root').length, 0); assert.equal(s.of('slow').length, 1); assert.equal(s.kit.stacks, 1);
   s = setup({ dummies: [] }); s.kit.cursor = { x: 0, z: -120 }; s.kit.press('Q'); s.run(0.6); near(s.kit.pos.z, -120, 0.5, 'short pounce'); assert.equal(s.kit.stacks, 0);
   s = setup({ dummies: [{ x: 0, z: 100 }] }); s.kit.cursor = { x: 0, z: -900 }; s.kit.press('Q'); s.run(0.3); assert.equal(s.of('root').length, 0, 'never pins someone behind');
+});
+/** Kit in a packed enemy wave: minions shoulder to shoulder in front and to the sides. */
+function inWave(extra = []) {
+  const s = setup({ dummies: extra }), minions = [[0, -80], [90, -90], [-90, -90], [0, -180], [90, -190], [-90, -190], [0, -290]].map(([x, z]) => { const m = s.w.add(new Minion('melee', 'red', { x, z }, [{ x, z }], 1)); m.think = () => {}; return m; });
+  return { ...s, minions };
+}
+test('Mantle leaps over minions: the whole way to the cursor, and pins whoever Kit lands on', () => {
+  for (const far of [130, 180, 250]) {
+    const { kit, run, of, minions } = inWave(); kit.cursor = { x: 0, z: -far }; kit.press('Q'); run(0.24); near(kit.pos.z, -far, 1, 'lands where aimed');
+    const pins = of('root'); assert.equal(pins.length, 1, `one pin at ${far}`); const pinned = minions.find(m => m.rooted); assert.ok(minions.every(m => dist(m.pos, kit.pos) >= dist(pinned.pos, kit.pos) - 6), 'the nearest one'); assert.equal(kit.stacks, 2);
+  }
+});
+test('Mantle still catches an enemy champion on the way, also behind minions', () => {
+  const { kit, d, run, of } = inWave([{ x: 0, z: -235 }]); kit.cursor = { x: 0, z: -900 }; kit.press('Q'); run(0.24); near(kit.pos.z, -145, 1); assert.ok(d[0].rooted); assert.equal(of('root').length, 1);
+});
+test('after landing in a wave nobody jumps: Kit walks out and the minions slide aside', () => {
+  for (const walk of [false, true]) {
+    const { kit, run, w, minions } = inWave(); kit.cursor = { x: 0, z: -180 }; kit.press('Q'); run(0.25); let most = 0, prev = { ...kit.pos }, prevs = minions.map(m => ({ ...m.pos })), worst = 0; if (walk) kit.orderMove({ x: 0, z: 400 });
+    for (let i = 0; i < 90; i++) { w.advance(1 / 60); most = Math.max(most, dist(prev, kit.pos)); prev = { ...kit.pos }; minions.forEach((m, j) => { if (m.alive) worst = Math.max(worst, dist(m.pos, prevs[j])); prevs[j] = { ...m.pos }; }); }
+    assert.ok(most < 20, `Kit jumped ${most}`); assert.ok(worst < 16, `a minion jumped ${worst}`); for (const m of minions) if (m.alive) assert.ok(dist(m.pos, kit.pos) > 55, `still inside at ${dist(m.pos, kit.pos)}`); if (walk) assert.ok(kit.pos.z > 0, `got out to ${kit.pos.z}`);
+  }
+});
+test('Kit still cannot simply walk through a minion', () => {
+  const { kit, w, minions } = inWave(); let close = 1e9; kit.orderMove({ x: 0, z: -600 }); for (let i = 0; i < 240; i++) { w.advance(1 / 60); for (const m of minions) if (m.alive) close = Math.min(close, dist(m.pos, kit.pos)); } assert.ok(close > 50, `came as close as ${close}`);
 });
 test('flight earned by a pin starts after the pin is held', () => {
   const { kit, run, of } = setup(); kit.addStacks(2); kit.cursor = { x: 0, z: -100 }; kit.press('Q'); run(0.4); assert.equal(kit.flying, false); run(0.2); assert.ok(kit.flying); near(of('flightStart')[0].t - of('root')[0].t, 0.25, 0.03);
@@ -149,27 +173,37 @@ test('R: brace, 750 dash, 210 damage once, stun, flight and one recast', () => {
   near(kit.pos.z, -750, 1); assert.equal(of('damage').length, 1); near(of('damage')[0].dealt, 210 / 1.4, 0.01); assert.equal(of('stun').length, 1); assert.ok(kit.flying);
   assert.ok(of('damage')[0].t - t > 0.3); kit.cursor = { x: 0, z: 900 }; kit.press('R'); run(0.6); near(kit.pos.z, 0, 1, 'recast'); kit.press('R'); run(0.6); near(kit.pos.z, 0, 1, 'no third dash');
 });
-test('E throws five feathers: full damage once per enemy, a fifth for each extra one, then they stay 6 s', () => {
-  let s = setup({ dummies: [{ x: 0, z: -100 }] }); s.kit.cursor = { x: 0, z: -900 }; s.kit.press('E'); s.run(0.05); near(s.kit.resource, 150.5, 1); near(s.kit.cooldownLeft('E'), 4.95, 0.05); s.run(0.6);
-  const hits = s.of('damage'); assert.equal(hits.length, 5, 'point blank takes all five'); near(hits[0].dealt, 88 / 1.32, 0.01); for (const h of hits.slice(1)) near(h.dealt, 88 * 0.2 / 1.32, 0.01);
-  assert.equal(s.of('featherLands').length, 5); for (const f of s.kit.feathers) near(dist(f.pos, { x: 0, z: 0 }), 520, 1); s.run(5.3); assert.equal(s.kit.feathers.length, 5); s.run(0.6); assert.equal(s.kit.feathers.length, 0, 'fade'); assert.equal(s.of('collect').length, 0);
-  s = setup({ dummies: [{ x: 0, z: -400 }, { x: 0, z: -500 }] }); s.kit.cursor = { x: 0, z: -900 }; s.kit.press('E'); s.run(0.6); assert.ok(s.of('damage').filter(e => e.target === 'D1').length <= 2, 'the middle feather stops hurting after its first enemy');
+test('E tapped: a line from Kit to the cursor, full damage once per enemy, a fifth for each extra feather, then they stay 6 s', () => {
+  let s = setup({ dummies: [{ x: 0, z: -100 }, { x: 0, z: -480 }, { x: 200, z: -300 }] }); s.kit.cursor = { x: 0, z: -900 }; s.kit.press('E'); s.run(0.05); near(s.kit.resource, 150.5, 1); near(s.kit.cooldownLeft('E'), 4.95, 0.05); s.run(0.6);
+  const hits = s.of('damage').filter(h => h.target === 'D0'); assert.equal(hits.length, 5, 'point blank takes all five'); near(hits[0].dealt, 88 / 1.32, 0.01); for (const h of hits.slice(1)) near(h.dealt, 88 * 0.2 / 1.32, 0.01);
+  const far = s.of('damage').filter(h => h.target === 'D1'); assert.ok(far.length >= 1 && far.length < 5, 'goes through the first enemy'); near(far[0].dealt, 88 / 1.32, 0.01); assert.equal(s.of('damage').filter(h => h.target === 'D2').length, 0, 'beside the line');
+  assert.equal(s.of('featherLands').length, 5); assert.deepEqual(s.kit.feathers.map(f => Math.round(-f.pos.z)), [130, 228, 325, 423, 520]);
+  s = setup({ dummies: [] }); s.kit.cursor = { x: 300, z: -900 }; s.kit.press('E'); s.run(0.4); s.kit.pos.x = -500; s.run(5.6); assert.equal(s.kit.feathers.length, 5); s.run(0.6); assert.equal(s.kit.feathers.length, 0, 'fade'); assert.equal(s.of('collect').length, 0);
+});
+test('E point blank: with the cursor on Kit the feathers land right in front, hit who stands there, and can be collected after 0.6 s', () => {
+  const { kit, run, of } = setup({ dummies: [{ x: 0, z: -110 }] }); kit.cursor = { x: 0, z: -20 }; kit.press('E'); run(0.3); assert.equal(of('damage').length, 5); assert.deepEqual(kit.feathers.map(f => Math.round(-f.pos.z)), [60, 105, 150, 195, 240]); run(0.3); assert.equal(of('collect').length, 0); run(0.4); assert.equal(of('collect').length, 2);
+});
+test('E drawn: the line starts where the key went down, runs the way the cursor was dragged, and only cuts who is on it', () => {
+  let s = setup({ dummies: [{ x: 0, z: -150 }, { x: 0, z: -300 }, { x: 260, z: -300 }] }); s.kit.press('E', { from: { x: -150, z: -300 }, to: { x: 100, z: -300 } }); s.run(0.7);
+  assert.deepEqual(s.kit.feathers.map(f => [Math.round(f.pos.x), Math.round(f.pos.z)]), [[-150, -300], [-45, -300], [60, -300], [165, -300], [270, -300]]); const of = n => s.of('damage').filter(h => h.target === n).length; assert.equal(of('D0'), 0, 'feathers pass overhead on the way there'); assert.ok(of('D1') >= 1 && of('D2') >= 1);
+  s = setup({ dummies: [] }); s.kit.press('E', { from: { x: 0, z: -900 }, to: { x: 0, z: -600 } }); s.run(0.7); near(s.kit.feathers[0].pos.z, -350, 1, 'the start is at most 350 away'); near(s.kit.feathers[4].pos.z, 70, 1, 'and the drag may point back at Kit');
+  s = setup({ dummies: [] }); s.kit.press('E', { from: { x: 0, z: -300 }, to: { x: 30, z: -320 } }); s.run(0.7); near(s.kit.feathers[4].pos.z, -300, 1, 'a tiny drag is a tap'); near(s.kit.feathers[0].pos.z, -75, 1);
 });
 test('E on the move: walking never stops, but Kit faces the throw for 0.3 s before turning', () => {
   const { w, kit, run } = setup({ dummies: [] }); kit.orderMove({ x: 600, z: 0 }); run(0.3); const x = kit.pos.x; kit.cursor = { x: kit.pos.x, z: -900 }; kit.press('E'); run(0.25); near(Math.abs(kit.yaw), Math.PI, 0.05, 'faces up-screen'); near(kit.pos.x - x, 0.25 * 345, 7, 'keeps walking'); run(0.2); near(kit.yaw, Math.PI / 2, 0.05, 'turns back');
 });
-test('collecting a feather gives 10 energy, 0.5 s off E and a 15.6 shield for 3 s; walking and R both collect', () => {
-  const s = setup({ dummies: [] }), { kit, run, of } = s; kit.cursor = { x: 0, z: -900 }; kit.press('E'); run(0.6); kit.feathers = [kit.feathers[2]]; const cd = kit.cooldownLeft('E'), en = kit.resource, t = kit.now; kit.orderMove({ x: 0, z: -600 }); while (!of('collect').length) run(1 / 60);
-  const dt = kit.now - t; near(dist(kit.pos, { x: 0, z: -520 }), 110, 6); near(kit.cooldownLeft('E'), cd - dt - 0.5, 0.02); near(kit.resource, en + dt * 10 + 10, 0.3); near(kit.shield, 15.6, 0.01); run(3.1); assert.equal(kit.shield, 0);
-  const r = setup({ dummies: [] }); r.kit.cursor = { x: 0, z: -900 }; r.kit.press('E'); r.run(0.6); r.kit.press('R'); r.run(1); assert.ok(r.of('collect').length >= 1, 'R passes over the middle one');
+test('collecting a feather gives 8 energy, 0.3 s off E and a 11.6 shield for 3 s; walking and R both collect', () => {
+  const s = setup({ dummies: [] }), { kit, run, of } = s; kit.cursor = { x: 0, z: -900 }; kit.press('E'); run(1); kit.feathers = [kit.feathers[4]]; const cd = kit.cooldownLeft('E'), en = kit.resource, t = kit.now; kit.orderMove({ x: 0, z: -600 }); while (!of('collect').length) run(1 / 60);
+  const dt = kit.now - t; near(dist(kit.pos, { x: 0, z: -520 }), 110, 6); near(kit.cooldownLeft('E'), cd - dt - 0.3, 0.02); near(kit.resource, en + dt * 10 + 8, 0.3); near(kit.shield, 11.6, 0.01); run(3.1); assert.equal(kit.shield, 0);
+  const r = setup({ dummies: [] }); r.kit.cursor = { x: 0, z: -900 }; r.kit.press('E'); r.run(0.6); r.kit.press('R'); r.run(1); assert.equal(r.of('collect').length, 5, 'R along the line takes them all');
 });
-test('the combo: E through an enemy, Mantle onto them, all five feathers come back', () => {
-  const { kit, run, of } = setup({ dummies: [{ x: 0, z: -520 }] }); kit.cursor = { x: 0, z: -900 }; kit.press('E'); run(0.6); kit.pos.z = -250; kit.press('Q'); run(0.3); near(kit.pos.z, -430, 0.5); assert.equal(of('root').length, 1); assert.equal(of('collect').length, 5); near(kit.shield, 78, 0.01);
+test('the combo: E through an enemy, Mantle onto them, four feathers come back', () => {
+  const { kit, run, of } = setup({ dummies: [{ x: 0, z: -520 }] }); kit.cursor = { x: 0, z: -900 }; kit.press('E'); run(0.6); kit.pos.z = -250; kit.press('Q'); run(0.3); near(kit.pos.z, -430, 0.5); assert.equal(of('root').length, 1); assert.equal(of('collect').length, 4, 'all but the one nearest to where Kit threw');
 });
 test('sounds: the slam lands on the hit, and feathers picked up together climb the scale one after another', () => {
   const { kit, run, w } = setup({ dummies: [{ x: 0, z: -520 }] }), heard = []; w.audio = { play: (key, lead = 0, rate = 1) => heard.push([key, w.time + lead, rate]) };
   kit.cursor = { x: 0, z: -900 }; kit.press('E'); run(0.8); kit.pos.z = -250; kit.press('Q'); const cast = w.time; run(1);
-  near(heard.find(h => h[0] === 'slam')[1], cast + 0.225, 0.02, 'slam'); const up = heard.filter(h => h[0] === 'pickup'); assert.ok(up.length === 5, `${up.length} pickups`);
+  near(heard.find(h => h[0] === 'slam')[1], cast + 0.225, 0.02, 'slam'); const up = heard.filter(h => h[0] === 'pickup'); assert.ok(up.length === 4, `${up.length} pickups`);
   for (let i = 1; i < up.length; i++) { assert.ok(up[i][2] > up[i - 1][2]); assert.ok(up[i][1] - up[i - 1][1] >= 0.089); }
   assert.deepEqual([...new Set(heard.map(h => h[0]))].filter(k => !kitDef.sfx[k]), []);
 });
@@ -184,7 +218,7 @@ test('sounds: a swing comes before its hit, and the heavy attack has its own', (
   assert.deepEqual(heard.filter(h => ['swing', 'attack', 'heavySwing', 'heavy'].includes(h[0])).slice(0, 4).map(h => h[0]), ['swing', 'attack', 'heavySwing', 'heavy']); assert.ok(heard[0][1] < heard[1][1]);
 });
 test('Mantle collects the feathers around it and the shields add up', () => {
-  const { kit, run, of } = setup({ dummies: [] }); kit.cursor = { x: 0, z: -900 }; kit.press('E'); run(0.6); kit.feathers.forEach((f, i) => { f.pos = { x: (i - 2) * 70, z: -380 }; }); kit.press('Q'); run(0.3); assert.equal(of('collect').length, 5); near(kit.shield, 78, 0.01);
+  const { kit, run, of } = setup({ dummies: [] }); kit.cursor = { x: 0, z: -900 }; kit.press('E'); run(0.6); kit.feathers.forEach((f, i) => { f.pos = { x: (i - 2) * 70, z: -380 }; }); kit.press('Q'); run(0.3); assert.equal(of('collect').length, 5); near(kit.shield, 58, 0.01);
 });
 test('a shield is used up before health, the one ending first goes first', () => {
   const { kit, run } = setup({ dummies: [] }); kit.addShield(30, 3); kit.addShield(20, 1); kit.takeDamage(25); assert.equal(kit.hp, kit.maxHp); assert.equal(kit.shield, 25); run(1.1); assert.equal(kit.shield, 25); kit.takeDamage(40); assert.equal(kit.hp, kit.maxHp - 15); assert.equal(kit.shield, 0);
@@ -198,6 +232,20 @@ test('feathers always land where Kit can walk, and never more than ten', () => {
 test('stop, attack-move, recall', () => {
   const { kit, d, run, of } = setup({ dummies: [{ x: 0, z: -700 }] }); kit.orderAttackMove({ x: 0, z: -900 }); run(3); assert.ok(of('attackHit').length >= 1); kit.stop(); run(2); assert.equal(kit.moving, false);
   kit.orderMove({ x: 300, z: 300 }); run(4); kit.recall(); run(4); kit.orderMove({ x: 0, z: 300 }); assert.equal(kit.recallEnds, 0); run(1.5); kit.recall(); run(8.2); near(dist(kit.pos, kit.home), 0, 0.1);
+});
+test('recall: cocoon scene starts and ends with it, Kit lands at home, an interruption keeps it where it is', () => {
+  const { w, kit, run, of } = setup(), calls = []; w.fx = new Proxy({}, { get: (_, k) => (...a) => { if (k === 'recall' || k === 'arrive') calls.push([k, a[1]]); } });
+  kit.orderMove({ x: 300, z: 300 }); run(3); const at = { ...kit.pos };
+  for (const t of [0.5, 1.4, 3, 5.9, 6.4, 7.9]) { kit.recall(); run(t); assert.ok(kit.recallEnds > 0); w.damage(null, kit, 10); assert.equal(kit.recallEnds, 0); run(0.5); near(dist(kit.pos, at), 0, 0.1, `hurt at ${t} s`); }
+  assert.equal(of('recallCancelled').length, 6); assert.ok(!calls.some(c => c[0] === 'arrive')); calls.length = 0;
+  kit.recall(); run(7.9); assert.equal(of('recalled').length, 0); near(dist(kit.pos, at), 0, 0.1); run(0.15); assert.equal(of('recalled').length, 1); near(dist(kit.pos, kit.home), 0, 0.1); assert.equal(kit.clip.name, 'spawn'); assert.deepEqual(calls, [['recall', 8], ['arrive', undefined]]);
+  kit.orderMove({ x: 200, z: 0 }); run(1.5); assert.ok(dist(kit.pos, kit.home) > 50);
+});
+test('recall sounds: six in time with the scene, an interruption or a death silences them, a second B starts over', () => {
+  const { w, kit, run } = setup({ dummies: [] }), heard = [], cut = []; w.audio = { play: (key, lead = 0) => { heard.push([key, w.time + lead]); return { stop: () => cut.push(key) }; } }; run(1);
+  let t0 = w.time; kit.recall(); run(9); assert.deepEqual(heard.map(h => h[0]), ['recallWrap', 'recallInside', 'recallCrack', 'recallHatch', 'recallLeap', 'recallHome']); [1.7, 1.5, 6.17, 6.17, 7.75, 8.37].forEach((t, i) => near(heard[i][1] - t0, t, 0.03, heard[i][0])); assert.equal(cut.length, 0);
+  for (const [t, n] of [[0.5, 1], [3, 2], [5.9, 3], [6.6, 4], [7.95, 5]]) for (const how of ['move', 'hurt', 'key']) { heard.length = cut.length = 0; kit.recall(); run(t); how === 'move' ? kit.orderMove({ x: kit.pos.x + 60, z: kit.pos.z }) : how === 'hurt' ? w.damage(null, kit, 5) : kit.stop(); assert.equal(cut.length, n, `${how} at ${t} s`); run(4); assert.equal(heard.length, n); assert.equal(cut.length, n); }
+  heard.length = cut.length = 0; kit.recall(); run(2); kit.recall(); assert.equal(cut.length, 2); run(0.5); assert.equal(heard.filter(h => h[0] === 'recallWrap').length, 2); w.damage(null, kit, 1e5, 'true'); assert.equal(cut.length, 3); run(3); assert.ok(!heard.some(h => h[0] === 'recallInside' && h[1] > w.time - 3));
 });
 test('dummy dies, respawns after 5 s and heals up when left alone', () => { const { kit, d, run, w } = setup(); w.damage(kit, d[0], 5000); assert.equal(d[0].alive, false); run(5.2); assert.equal(d[0].hp, 1000); w.damage(kit, d[0], 700); run(8); assert.ok(d[0].hp > 990); });
 
@@ -230,8 +278,8 @@ test('attacks and spells turn the drawn body at once', () => { const { kit, d, r
 // ---- the Sunken Garden ----
 const inGarden = (at, dummies = []) => { const w = new World({ arena: new Arena(garden), random: () => 0.9 }), kit = w.add(new kitDef.Class(kitDef, at)), d = dummies.map(p => w.add(new Dummy({ name: 'D', pos: p }))); w.options.noCooldowns = true; const run = s => { for (let i = 0; i < Math.round(s * 60); i++) w.advance(1 / 60); }; run(0.1); return { w, kit, d, run, a: w.arena }; };
 test('garden: spawn, dummies, river pool and jungle nook are open; cliffs, towers and columns are not', () => {
-  const a = new Arena(garden); for (const p of [garden.spawn, ...garden.dummies, { x: 700, z: -100 }, { x: 1180, z: -600 }, { x: 1270, z: 890 }, { x: 0, z: 2300 }, { x: 0, z: -2300 }]) assert.ok(a.isOpen(p, 45), JSON.stringify(p));
-  for (const p of [{ x: -1000, z: 0 }, { x: 1300, z: 300 }, { x: 1230, z: -1050 }, { x: 0, z: -1950 }, garden.props[0]]) assert.ok(!a.isOpen(p, 45), JSON.stringify(p));
+  const a = new Arena(garden); for (const p of [garden.spawn, ...garden.dummies, { x: 700, z: -100 }, { x: 1180, z: -600 }, { x: 1270, z: 890 }, { x: 0, z: 2150 }, { x: 0, z: -2150 }, garden.base, garden.foeBase, garden.camp, { x: 0, z: 4880 }, { x: 0, z: -4880 }]) assert.ok(a.isOpen(p, 45), JSON.stringify(p));
+  for (const p of [{ x: -1000, z: 0 }, { x: 1300, z: 300 }, { x: 1230, z: -1050 }, ...garden.towers, { x: 0, z: 6620 }, garden.props[0]]) assert.ok(!a.isOpen(p, 45), JSON.stringify(p));
 });
 test('garden: Kit can walk everywhere from the spawn, never through a wall', () => {
   for (const to of [{ x: 0, z: -2350 }, { x: 0, z: 2350 }, { x: 1200, z: -780 }, { x: 1270, z: 890 }, { x: 1430, z: 780 }, { x: -700, z: -640 }]) { const { w, kit, run, a } = inGarden({ ...garden.spawn }); kit.orderMove(to); let worst = 0; for (let i = 0; i < 1300; i++) { w.advance(1 / 60); worst = Math.max(worst, a.wallAt(kit.pos.x, kit.pos.z) + 45); } assert.ok(dist(kit.pos, to) < 20, `${JSON.stringify(to)} ended at ${JSON.stringify(kit.pos)}`); assert.ok(worst < 2, `inside a wall by ${worst}`); }
@@ -250,35 +298,50 @@ const inLane = (at = garden.base, { waves = true } = {}) => { const w = new Worl
 const minions = (w, team) => w.units.filter(u => u.isMinion && u.alive && (!team || u.team === team));
 test('lane: waves of six come every 30 s, every third brings a siege minion, and they meet in the middle', () => {
   const { w, lane, run } = inLane(); run(6); assert.deepEqual(['blue', 'red'].map(t => minions(w, t).map(m => m.kind).sort().join()), Array(2).fill('caster,caster,caster,melee,melee,melee'));
-  run(9); const hurt = w.units.filter(u => u.isMinion && u.hp < u.maxHp); assert.ok(hurt.length >= 2); for (const m of hurt) assert.ok(Math.abs(m.pos.z) < 700, `${m.name} at ${m.pos.z}`);
-  run(57); assert.equal(lane.wave, 3); assert.equal(minions(w).filter(m => m.kind === 'siege').length, 2);
+  let t = 6; const hurt = () => w.units.filter(u => u.isMinion && u.hp < u.maxHp); while (!hurt().length && t < 40) { run(0.5); t += 0.5; } assert.ok(t > 18 && t < 27, `first blow after ${t} s`); run(2); assert.ok(hurt().length >= 2); for (const m of hurt()) assert.ok(Math.abs(m.pos.z) < 700, `${m.name} at ${m.pos.z}`);
+  run(70 - t); assert.equal(lane.wave, 3); assert.equal(minions(w).filter(m => m.kind === 'siege').length, 2);
 });
 test('lane: five minutes without Kit stay even, nobody gets stuck, in a wall or lost', () => {
   const { w, lane, run } = inLane(); for (let i = 0; i < 60; i++) { run(5); assert.ok(minions(w).length <= 32, `${minions(w).length} minions`); for (const m of minions(w)) { assert.ok(w.arena.wallAt(m.pos.x, m.pos.z) + m.radius * 0.9 < 3, `${m.name} in a wall`); assert.ok(w.time - m.bornAt < 150, `${m.name} is ${w.time - m.bornAt} s old at ${JSON.stringify(m.pos)}`); } }
   for (const t of lane.towers) assert.ok(t.alive && t.hp > t.maxHp * 0.3, `${t.name} ${t.hp}`);
 });
 test('tower: shoots minions before Kit, warms up on Kit, and stops when Kit leaves', () => {
-  const { w, kit, run, red, put } = inLane({ x: 0, z: 0 }, { waves: false }), m = put('melee', 'blue', { x: 250, z: -1500 }); Object.assign(kit.pos, { x: 0, z: -1400 }); m.stun(99); run(0.6); assert.equal(red.target, m);
-  run(3); assert.ok(!m.alive); kit.hp = kit.maxHp; run(3.2); const shots = w.events.filter(e => e.type === 'damage' && e.target === 'Kit').map(e => e.dealt); assert.ok(shots.length >= 2); near(shots[0], 152 * 100 / 136, 0.1, 'first'); near(shots[1] / shots[0], 1.4, 0.01, 'second');
-  Object.assign(kit.pos, { x: 0, z: -500 }); run(1.5); assert.equal(red.target, null);
+  const { w, kit, run, red, put } = inLane({ x: 0, z: 0 }, { waves: false }), m = put('melee', 'blue', { x: 250, z: -2200 }); Object.assign(kit.pos, { x: 0, z: -2100 }); m.stun(99); run(0.6); assert.equal(red.target, m);
+  run(3); assert.ok(!m.alive); kit.hp = kit.maxHp; run(3.2); const shots = w.events.filter(e => e.type === 'damage' && e.target === kit.name).map(e => e.dealt); assert.ok(shots.length >= 2); near(shots[0], 152 * 100 / 136, 0.1, 'first'); near(shots[1] / shots[0], 1.4, 0.01, 'second');
+  Object.assign(kit.pos, { x: 0, z: -1200 }); run(1.5); assert.equal(red.target, null);
 });
 test('tower: spells do nothing to it, claws do; it falls and stands again', () => {
   const { w, kit, run, red } = inLane({ x: 0, z: -1650 }, { waves: false }); kit.takeDamage = () => {}; w.options.noCooldowns = true; kit.cursor = { x: 0, z: -1950 }; kit.press('E'); run(1); kit.press('W'); run(1.5); assert.equal(red.hp, red.maxHp);
   kit.orderAttack(red); run(3); assert.ok(red.hp < red.maxHp - 80); red.hp = 1; run(3); assert.ok(!red.alive); assert.ok(w.events.some(e => e.type === 'note')); run(RULES.tower.rebuild + 1); assert.ok(red.alive && red.hp === red.maxHp);
 });
 test('brush: hides Kit from minions and towers until Kit strikes or they step in', () => {
-  const { w, kit, run, put } = inLane({ x: -690, z: 760 }, { waves: false }), m = put('caster', 'red', { x: -330, z: 760 }, [{ x: -330, z: 2000 }]); m.s = { ...m.s, speed: 0 }; run(1); assert.equal(m.target, null); assert.ok(!w.visible(kit, 'red'));
-  w.damage(kit, m, 1); assert.ok(w.visible(kit, 'red')); run(0.5); assert.equal(m.target, kit); kit.orderMove({ x: -690, z: 760 }); run(3); assert.equal(m.target, null); put('melee', 'red', { x: -690, z: 900 }); run(0.3); assert.ok(w.visible(kit, 'red'));
-  const hid = put('melee', 'red', { x: 690, z: 440 }); hid.stun(99); run(0.2); assert.ok(!w.targets(kit).includes(hid));
+  const { w, kit, run, put } = inLane({ x: -790, z: 1010 }, { waves: false }), m = put('caster', 'red', { x: -430, z: 1010 }, [{ x: -430, z: 2400 }]); m.s = { ...m.s, speed: 0 }; run(1); assert.equal(m.target, null); assert.ok(!w.visible(kit, 'red'));
+  w.damage(kit, m, 1); assert.ok(w.visible(kit, 'red')); run(0.5); assert.equal(m.target, kit); kit.orderMove({ x: -790, z: 1010 }); run(3); assert.equal(m.target, null); put('melee', 'red', { x: -790, z: 1150 }); run(0.3); assert.ok(w.visible(kit, 'red'));
+  const hid = put('melee', 'red', { x: 770, z: 560 }); hid.stun(99); run(0.2); assert.ok(!w.targets(kit).includes(hid));
 });
 test('Kit can die in any state, comes back at the base after 6 s with everything, and heals there', () => {
   const { w, kit, run } = inLane({ x: 0, z: 300 }, { waves: false }); w.options.noCooldowns = true; kit.cursor = { x: 0, z: -200 };
   for (const [key, t] of [['Q', 0.1], ['W', 0.5], ['R', 0.4], ['E', 0.1], ['Q', 0.5]]) { kit.press(key); run(t); w.damage(null, kit, 1e5, 'true'); assert.ok(!kit.alive); const at = { ...kit.pos }; kit.press('Q'); kit.orderMove({ x: 0, z: 0 }); run(3); assert.deepEqual({ ...kit.pos }, at); run(3.2); assert.ok(kit.alive && !kit.flying && !kit.action && kit.hp === kit.maxHp, key); assert.ok(dist(kit.pos, garden.base) < 1); run(1); Object.assign(kit.pos, { x: 0, z: 300 }); }
   Object.assign(kit.pos, garden.base); kit.hp = 100; run(3); assert.ok(kit.hp > 300);
 });
+test('defeat: the ground clip or the falling one, down on the beat, over before Kit is back, and both clips are in the model', () => {
+  const buf = readFileSync(new URL('../public/champions/kit/kit.glb', import.meta.url)), names = JSON.parse(buf.subarray(20, 20 + buf.readUInt32LE(12)).toString()).animations.map(a => a.name), d = kitDef.defeat;
+  for (const [air, clip, land] of [[false, 'defeat', 0.8], [true, 'defeat_air', 0.6]]) {
+    const { w, kit, run } = setup({ dummies: [] }), seen = []; kit.anim = { ...kit.anim, play: n => seen.push(n), setRate() {} }; if (air) { kit.fly(4, 'test'); run(1.5); assert.ok(kit.hover > 40); } w.damage(null, kit, 1e5, 'true');
+    assert.equal(seen.at(-1), clip); assert.ok(names.includes(clip)); assert.equal(kit.fall.land, land); run(land * 0.5); if (air) assert.ok(kit.hover > 20 && kit.hover < 60); run(land * 0.5 + 0.03); assert.ok(kit.hover < 0.01); run(3); assert.equal(seen.at(-1), clip); assert.ok(d.gone[1] < kit.respawnAt - kit.diedAt); run(2.6); assert.ok(kit.alive); assert.equal(seen.at(-1), 'spawn');
+  }
+});
+test('defeat sounds: the cry at once and cut off at the landing, the crash on the landing, then the last breath; dust from the wings stops', () => {
+  for (const [air, land] of [[false, 0.8], [true, 0.6]]) {
+    const { w, kit, run } = setup({ dummies: [] }), heard = [], cut = {}; w.audio = { play: (key, lead = 0) => { heard.push([key, w.time + lead]); return { stop: () => cut[key] = w.time }; } }; if (air) { kit.fly(4, 'test'); run(1.5); } heard.length = 0; const t = w.time; w.damage(null, kit, 1e5, 'true'); run(3);
+    assert.deepEqual(heard.map(h => h[0]), ['cry', 'down', 'breath']); [0, land, 1.3].forEach((at, i) => near(heard[i][1] - t, at, 0.001)); near(cut.cry - t, land, 0.02); assert.deepEqual(Object.keys(cut), ['cry']); run(4); assert.ok(kit.alive); w.damage(null, kit, 1e5, 'true'); run(1); assert.equal(heard.filter(h => h[0] === 'cry').length, 2);
+  }
+  const { w, kit, run } = setup({ dummies: [] }), cut = [], heard = []; w.audio = { play: key => { heard.push(key); return { stop: () => cut.push(key) }; } }; kit.press('W'); run(0.7); w.damage(null, kit, 1e5, 'true'); assert.deepEqual(cut, ['dust']); run(7); kit.slots.W.readyAt = 0; kit.press('W'); run(1); assert.equal(heard.filter(k => k === 'dust').length, 2, 'the next Updraft has its dust sound again');
+  for (const [key, s] of Object.entries(kitDef.sfx)) for (const [file] of s.takes) assert.ok(existsSync(new URL(`../public/champions/kit/sfx/${file}`, import.meta.url)), `${key}: ${file}`);
+});
 test('last hits by Kit are counted, others are not', () => { const { w, lane, kit, put } = inLane({ x: 0, z: 0 }, { waves: false }), a = put('melee', 'red', { x: 100, z: 0 }), b = put('melee', 'red', { x: 200, z: 0 }), c = put('melee', 'blue', { x: 300, z: 0 }); w.damage(kit, a, 1e4); w.damage(c, b, 1e4); assert.equal(lane.slain, 1); });
 test('Kit walks round enemy minions, through own ones, and reaches the caster behind the front', () => {
-  const { w, kit, run } = inLane({ x: 0, z: 420 }); kit.takeDamage = () => {}; Object.assign(kit.pos, { x: 800, z: 1400 }); run(14); Object.assign(kit.pos, { x: 0, z: 420 }); const c = minions(w, 'red').find(m => m.kind === 'caster'); kit.orderAttack(c); let t = 0; while (c.hp === c.maxHp && t < 6) { run(0.1); t += 0.1; } assert.ok(t < 4.5, `took ${t} s, Kit at ${JSON.stringify(kit.pos)}`);
+  const { w, kit, run } = inLane({ x: 0, z: 420 }); kit.takeDamage = () => {}; Object.assign(kit.pos, { x: 800, z: 1500 }); run(23); Object.assign(kit.pos, { x: 0, z: 420 }); const c = minions(w, 'red').find(m => m.kind === 'caster'); kit.orderAttack(c); let t = 0; while (c.hp === c.maxHp && t < 6) { run(0.1); t += 0.1; } assert.ok(t < 4.5, `took ${t} s, Kit at ${JSON.stringify(kit.pos)}`);
 });
 test('an order onto the spot where Kit stands is harmless', () => { const { kit, run } = inLane({ x: 0, z: 420 }, { waves: false }); kit.orderMove({ ...kit.pos }); kit.orderAttackMove({ x: kit.pos.x + 1e-9, z: kit.pos.z }); run(0.2); });
 
@@ -286,7 +349,7 @@ test('an order onto the spot where Kit stands is harmless', () => { const { kit,
 const inEar = (l, busy = () => false) => { const heard = [], sound = new LaneSound({ play: (key, lead, rate, place) => heard.push({ key, t: l.w.time + lead, rate, ...place }), busy }); l.w.fx = new Proxy({}, { get: (_, k) => k === 'laneHit' ? (kind, t) => sound.hit(kind, t) : k === 'towerDown' ? u => sound.towerDown(u) : () => {} }); const run = s => { for (let i = 0; i < Math.round(s * 60); i++) { l.w.advance(1 / 60); sound.update(l.w, l.kit); } }; run(0.02); return { heard, run, of: key => heard.filter(h => h.key === key) }; };
 test('lane sounds: every sound has its files', () => { for (const [key, s] of Object.entries(LANE_SFX)) for (const [file] of s.takes) assert.ok(existsSync(new URL(`../public/lane/sfx/${file}`, import.meta.url)), `${key}: ${file}`); for (const key of Object.keys(GAP)) assert.ok(LANE_SFX[key], key); });
 test('lane sounds: a clash plays hammers, monks and breaking stone, and equal ones keep their distance', () => {
-  const l = inLane({ x: -260, z: 330 }); l.kit.takeDamage = () => {}; const { heard, run, of } = inEar(l); run(80);
+  const l = inLane({ x: -260, z: 330 }); l.kit.takeDamage = () => {}; const { heard, run, of } = inEar(l); run(110);
   for (const key of ['hammer.hit', 'monk.cast', 'monk.hit', 'turtle.fire', 'turtle.hit', 'crumble.small']) assert.ok(of(key).length > 3, `${key}: ${of(key).length}`);
   for (const [key, gap] of Object.entries(GAP)) of(key).forEach((h, i, a) => assert.ok(!i || h.t - a[i - 1].t >= gap - 1e-6, `${key} after ${h.t - a[i - 1]?.t} s`));
   for (const h of heard) assert.ok(LANE_SFX[h.key] && h.db <= 3 && Math.abs(h.pan) <= 0.8 && Math.abs(h.rate - 1) <= 0.05 + 1e-9, JSON.stringify(h));
@@ -296,11 +359,11 @@ test('lane sounds: a last hit has its own crack, the turtle a bigger break, each
   l.w.damage(l.kit, a, 1e4); run(0.5); assert.deepEqual([of('crumble.last').length, of('crumble.small').length], [1, 0]); assert.ok(of('crumble.last')[0].pan > 0); l.w.damage(d, b, 1e4); run(0.5); assert.deepEqual([of('crumble.last').length, of('crumble.small').length], [1, 1]); l.w.damage(l.kit, c, 1e4); run(0.5); assert.deepEqual([of('crumble.last').length, of('crumble.big').length], [2, 1]);
 });
 test('lane sounds: the tower warns once when it picks Kit, before the shot, then hits; the fall is heard', () => {
-  const l = inLane({ x: 0, z: 0 }, { waves: false }), { run, of } = inEar(l); l.kit.takeDamage = () => {}; Object.assign(l.kit.pos, { x: 0, z: -1400 }); run(3); assert.equal(of('tower.lock').length, 1); assert.equal(of('tower.lock')[0].db, 3); assert.ok(of('tower.shot').length >= 2 && of('tower.hit').length >= 1); assert.ok(of('tower.lock')[0].t < of('tower.shot')[0].t && of('tower.shot')[0].t < of('tower.hit')[0].t);
-  Object.assign(l.kit.pos, { x: 0, z: -300 }); run(1); Object.assign(l.kit.pos, { x: 0, z: -1400 }); run(1); assert.equal(of('tower.lock').length, 2); l.w.damage(l.kit, l.red, 1e6, 'true'); run(1); assert.equal(of('tower.fall').length, 1);
+  const l = inLane({ x: 0, z: 0 }, { waves: false }), { run, of } = inEar(l); l.kit.takeDamage = () => {}; Object.assign(l.kit.pos, { x: 0, z: -2100 }); run(3); assert.equal(of('tower.lock').length, 1); assert.equal(of('tower.lock')[0].db, 3); assert.ok(of('tower.shot').length >= 2 && of('tower.hit').length >= 1); assert.ok(of('tower.lock')[0].t < of('tower.shot')[0].t && of('tower.shot')[0].t < of('tower.hit')[0].t);
+  Object.assign(l.kit.pos, { x: 0, z: -300 }); run(1); Object.assign(l.kit.pos, { x: 0, z: -2100 }); run(1); assert.equal(of('tower.lock').length, 2); l.w.damage(l.kit, l.red, 1e6, 'true'); run(1); assert.equal(of('tower.fall').length, 1);
 });
 test('lane sounds: far away is silent, half far is quieter, and minions step back for Kit but the tower does not', () => {
   const level = (z, busy) => { const l = inLane({ x: 0, z }, { waves: false }), { run, heard } = inEar(l, () => busy), m = l.put('melee', 'red', { x: 0, z: 1900 }); m.stun(99); l.w.damage(null, m, 1e4); run(0.1); return heard[0]?.db; };
   assert.equal(level(-600, false), undefined); near(level(1800, false), 0, 0.01); near(level(850, false), -10, 0.2); near(level(1800, true), -5, 0.01);
-  const l = inLane({ x: 0, z: 0 }, { waves: false }), { run, of } = inEar(l, () => true); Object.assign(l.kit.pos, { x: 0, z: -1400 }); run(0.5); assert.equal(of('tower.lock')[0].db, 3);
+  const l = inLane({ x: 0, z: 0 }, { waves: false }), { run, of } = inEar(l, () => true); Object.assign(l.kit.pos, { x: 0, z: -2100 }); run(0.5); assert.equal(of('tower.lock')[0].db, 3);
 });
