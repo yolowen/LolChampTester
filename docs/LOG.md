@@ -1,5 +1,10 @@
 # LOG — one entry per pass, newest first. 3–5 lines each. Renders of the latest pass are in renders/current/.
 
+## 2026-12-31 - The game loads in 8 seconds instead of 30 in Firefox (not yet tried by yolowen)
+yolowen: "the page is taking forever to load on Firefox. In fact, it's telling me it's actively slowing down my firefox." Cause: the shader that paints the ground was prepared five times, once per ground picture, about 5 s each, with the page frozen. Old fault, not from today: the version before today's changes is just as slow.
+Now one shader for all five, and its loops stay loops (`OCT` is a uniform), which the driver prepares three times sooner. `paintGround` in `web/src/view/garden.js`.
+Measured on yolowen's PC, fresh profile, 2550 x 1297: Firefox ready after 30.1 s before, 7.9 s now; longest freeze 24.7 s before, 2.1 s now. Edge 13.2 and 6.9 s. Ground compared pixel by pixel: about 900 of 87 million values differ, by at most 6 of 255. 152 rules tests.
+
 ## 2026-12-31 - The Guardian falls as stone, and "Start over" gives the memory back (not yet seen by yolowen)
 The Guardian's body already broke into its stones; Borea's feathers and light lay over it. Now: splinters, one heavy cloud when the stones land, a last breath of dust when they are gone (`falls: 'stone'`, `guardfx.js`). A champion without a defeat gets a plain one. Borea's and Hadal's defeats: pictures at 1.0 and 2.6 s identical to before, pixel for pixel.
 "Start over" in a match left 19 shapes behind each time, plus 3 pictures (Borea) or 6 (Hadal). Feathers of Borea's E that lay on the ground also stayed for good and kept the glow running. Six restarts in the middle of a fight, Borea: shapes 171 to 325 before, 168 level now; pictures 22 to 40 before, 22 level now. Hadal now: 161 and 30, level.

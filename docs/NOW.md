@@ -20,6 +20,8 @@ Small open points, ideas set aside and yolowen's early words: end of `docs/HADAL
 ## The game
 Sunken Garden map, minion waves, towers, brush, a 1v1 match against the Stone Guardian with gold, levels and a small shop. All approved ("Feels right", 2026-12-23). New on 2026-12-31, not yet tried by yolowen: Hadal can be picked as the opponent, and the Controls panel explains the chosen champion's own keys. Tests: `cd web && npm test`.
 
+Fixed on 2026-12-31, not yet tried by yolowen: slow loading in Firefox (30 s, now 8 s; top of `docs/LOG.md`).
+
 Fixed on 2026-12-31, not yet seen by yolowen: the Stone Guardian falls in stone and dust instead of Borea's feathers, and "Start over" gives the old models back (top of `docs/LOG.md`).
 
 ## Known faults in the code (found 2026-12-24, not fixed)
