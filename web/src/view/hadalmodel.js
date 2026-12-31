@@ -5,6 +5,7 @@ import { flesh, sandy } from './hadalskin.js';
 import { FALL, dull, gone, glimmer } from './hadalfall.js';
 import { HadalTurn } from './hadalturn.js';
 import { HadalCall } from './hadalcall.js';
+import { release } from './release.js';
 
 /** Hadal's real body: the model and its clips (docs/HADAL_MODEL.md, docs/HADAL_MOVES.md). Looks only: it is told what he is doing (`figure()` in champions/hadal) and picks the clip.
  *  Clips are made in metres; 80 units a metre keeps him as tall as the other champions. */
@@ -163,7 +164,7 @@ export class HadalModel {
   /** Q: he drills once round his way while the clip holds him level (1.9 m up). k: 0 to 1. */
   /** Rolls him round his own long axis (the dash); if he falls in the middle of it, the turn runs out. */
   roll(k) { const g = this.group; R1.setFromEuler(E1.set(0, 0, 2 * Math.PI * k, 'ZXY')); P1.set(0, 152, 0); g.position.sub(P1).applyQuaternion(R1).add(P1); g.quaternion.premultiply(R1); }
-  dispose() { this.group.removeFromParent(); this.group.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
+  dispose() { this.group.removeFromParent(); release(this.group); }
 }
 /** The Cup Lance (scripts/hadal_lance_game.py) takes the place of the trident that is still part of his body file: the trident's triangles go, the lance hangs on the same bone, so every move fits. */
 function arm(body, lance) {

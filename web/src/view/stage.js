@@ -7,6 +7,7 @@ import { Guardian } from './guardian.js';
 import { HadalModel } from './hadalmodel.js';
 import { HeartJellyModel } from './heartjelly.js';
 import { TEAM } from './legion.js';
+import { release } from './release.js';
 
 // League camera, signed off in Unreal on 2026-11-08: 56 degrees down, 2250 away, 66 degrees wide on a 16:9 screen, no lag.
 const PITCH = 56 * Math.PI / 180, FAR = 2250, NEAR = 1000, VFOV = 2 * Math.atan(Math.tan(33 * Math.PI / 180) * 9 / 16) * 180 / Math.PI;
@@ -16,7 +17,7 @@ export class Stage {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x15211c);
-    this.camera = new THREE.PerspectiveCamera(VFOV, 1, 50, 9000); this.zoom = this.zoomTarget = FAR; this.focus = new THREE.Vector3(); this.locked = true; this.views = new Map(); this.ray = new THREE.Raycaster();
+    this.camera = new THREE.PerspectiveCamera(VFOV, 1, 50, 9000); this.zoom = this.zoomTarget = FAR; this.focus = new THREE.Vector3(); this.locked = true; this.views = new Map(); this.spent = []; this.ray = new THREE.Raycaster();
     this.scene.add(this.hemi = new THREE.HemisphereLight(0xdcecff, 0x6d7a52, 1.7));
     const sun = this.sun = new THREE.DirectionalLight(0xfff0d6, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 2;
     Object.assign(sun.shadow.camera, { left: -1900, right: 1900, top: 1500, bottom: -1500, near: 100, far: 5000 }); this.scene.add(sun, sun.target);
@@ -54,7 +55,13 @@ export class Stage {
     this.scene.add(root); this.views.set(unit, { root, body, anim, curve, pick, tint, shiny, end, puppet, base: tint.map(t => t.color.clone()) }); this.sync(unit); return anim;
   }
   shineWings(unit, amount) { for (const k of this.views.get(unit)?.shiny ?? []) k.emissiveIntensity = 2 * amount; }
-  removeUnit(unit) { const v = this.views.get(unit); if (v) { this.scene.remove(v.root); this.views.delete(unit); } }
+  /** Takes a unit off the map and frees its model. later: only at the next `sweep()`. */
+  removeUnit(unit, { later = false } = {}) { const v = this.views.get(unit); if (!v) return; this.scene.remove(v.root); this.views.delete(unit); if (later) this.spent.push(v.root); else release(v.root); }
+  /** Frees what was removed for later. A shader is thrown away with its last user, so everyone new is drawn once first, with and without glow, also who still stands in the fog: they take over the shaders of the old ones and nothing stutters in the fight. */
+  sweep() {
+    if (!this.spent.length) return; const roots = [...this.views.values()].map(v => v.root), seen = roots.map(r => r.visible); for (const r of roots) r.visible = true;
+    if (this.glow?.on) { this.glow.busy++; this.glow.render(); this.glow.busy--; } this.renderer.setRenderTarget(null); this.renderer.render(this.scene, this.camera); roots.forEach((r, i) => { r.visible = seen[i]; }); for (const r of this.spent) release(r); this.spent = [];
+  }
   sync(u) {
     const v = this.views.get(u); if (!v || !u.world) return; v.root.visible = u.alive ? u.team === 'blue' || u.world.visible(u, 'blue') : u.isChampion && u.now - u.diedAt < (v.end ? u.def.defeat.gone[1] : v.puppet ? v.puppet.lasts ?? 4 : 0.3);
     if (v.end) { const t = u.alive ? -1 : u.now - u.diedAt, { drain, gone } = u.def.defeat, k = ([a, b]) => Math.min(1, Math.max(0, (t - a) / (b - a))); v.end.drain.value = k(drain); v.end.gone.value = k(gone); for (const o of v.end.casts) o.castShadow = v.end.gone.value < 0.5; }

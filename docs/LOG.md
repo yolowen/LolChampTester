@@ -1,5 +1,10 @@
 # LOG — one entry per pass, newest first. 3–5 lines each. Renders of the latest pass are in renders/current/.
 
+## 2026-12-31 - The Guardian falls as stone, and "Start over" gives the memory back (not yet seen by yolowen)
+The Guardian's body already broke into its stones; Borea's feathers and light lay over it. Now: splinters, one heavy cloud when the stones land, a last breath of dust when they are gone (`falls: 'stone'`, `guardfx.js`). A champion without a defeat gets a plain one. Borea's and Hadal's defeats: pictures at 1.0 and 2.6 s identical to before, pixel for pixel.
+"Start over" in a match left 19 shapes behind each time, plus 3 pictures (Borea) or 6 (Hadal). Feathers of Borea's E that lay on the ground also stayed for good and kept the glow running. Six restarts in the middle of a fight, Borea: shapes 171 to 325 before, 168 level now; pictures 22 to 40 before, 22 level now. Hadal now: 161 and 30, level.
+New `web/src/view/release.js`, `web/test/view.test.js` (4 tests), `scripts/restart_memory_scene.js`.
+
 ## 2026-12-31 - Hadal can be the opponent, and the Controls panel fits the champion (made on GitHub, not yet tried by yolowen)
 Panel: "Opponent" picks the Stone Guardian (default) or Hadal; the old "Opponent" (Gentle, Fair, Fierce) is now "Difficulty". `OPPONENTS` and `abilityHelp` in `web/src/champions/index.js`, notes in `docs/WEB.md`.
 As the opponent Hadal is heard from where he stands (`outlet`), the light under his jelly no longer shows while he hides, and what he heals is not counted as the player's. Numbers, animations, effects and sound files unchanged.

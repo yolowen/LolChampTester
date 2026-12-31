@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shared } from './release.js';
 
 /** The heart-jelly in the game: "the night window" (yolowen, 2026-12-30, of three: "Let's go with B, and when it has a cast ready, it can light up. Visual clarity for when the Jelly is ready to receive a command is crucial."; docs/HADAL_MODEL.md). A bell of dark wine glass, eight leaves drawn on it in thin lines of light, the four rings of its heart in the crown: the pattern its W throws on the ground (hadalw.js).
  *  uFill is the signal: while a second press waits its leaves are full of light, else they are dark. Only its own casts and his defeat light them too; nothing else may.
@@ -42,7 +43,7 @@ function build() {
   const strip = (kind, at, wide, n) => { for (let j = 0; j <= n; j++) { const t = j / n, [x, y, z, tw] = at(t), w = wide(t); for (const s of [-1, 1]) { const k = put(x + Math.cos(tw) * w * s, y, z - Math.sin(tw) * w * s, kind, t); if (j && s > 0) ix.push(k - 3, k - 2, k - 1, k - 2, k, k - 1); } } };
   for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4, L = 1.35 + .25 * (i % 2); strip(1, t => [Math.sin(a) * (.24 + .16 * Math.sin(t * 3)), .1 - L * t, Math.cos(a) * (.24 + .16 * Math.sin(t * 3)), a + t * 3.2 + .35 * Math.sin(t * 40)], t => .21 * (1 - t) ** .6 + .01, 22); }
   for (let i = 0; i < 16; i++) { const a = (i + .5) / 16 * TAU, L = 1.0 + .5 * ((i * 7 % 16) / 16); strip(2, t => [Math.sin(a) * .97 * (1 - .15 * t), -.16 - L * t, Math.cos(a) * .97 * (1 - .15 * t), 0], t => .026 * (1 - t * .7), 14); }
-  const g = shape = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('along', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  const g = shape = shared(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('along', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(ix); g.computeVertexNormals(); return g;
 }
 
 export class HeartJellyModel {
