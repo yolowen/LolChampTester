@@ -175,6 +175,12 @@ test('sounds: the recall sounds step by step and lands at home; broken off, it f
   for (const end of [h => h.orderMove({ x: 300, z: 0 }), h => h.press('W'), h => h.takeDamage(5, null), h => h.die(null)]) { ({ h, s, run } = start()); run(2.5); end(h); run(8); assert.deepEqual(s.heard.filter(x => all.includes(x.key)).map(x => [x.key, x.cut]), [['twirl', true], ['call', true], ['come', true]]); assert.equal(s.of('land').length, 0); }
   ({ h, s, run } = start()); run(2.5); h.recall(); run(9); assert.equal(s.of('call').length, 2, 'started anew'); assert.equal(s.of('call')[0].cut, true); assert.equal(s.of('call')[1].cut, false); assert.equal(s.of('land').length, 1);
 });
+test('sounds: the defeat sounds step by step on its moments, once each; if he returns early it fades and the rest never starts', () => {
+  const moments = { lastPulse: 0.22, lastLance: 1.12, lastDown: 1.42, lastLight: 1.9, lastBeat1: 2.1, lastBeat2: 2.62, lastBeat3: 3.07, lastSand: 4.05 }, start = () => { const x = setup({ foes: [] }), s = listen(x.w, x.h); x.h.die(null); return { ...x, s, t0: x.h.now }; }, mine = s => s.heard.filter(x => x.key.startsWith('last'));
+  let { h, s, run, t0 } = start(); run(5.9); assert.equal(h.alive, false); assert.deepEqual(mine(s).map(x => x.key), Object.keys(moments)); for (const x of mine(s)) near(x.at - t0, moments[x.key], 0.02, x.key); assert.equal(mine(s).some(x => x.cut), false);
+  run(1); assert.equal(h.alive, true); h.die(null); run(0.5); assert.equal(s.of('lastPulse').length, 2, 'the second fall sounds again');
+  ({ h, s, run } = start()); run(1.5); h.respawn(); run(4); assert.deepEqual(mine(s).map(x => [x.key, x.cut]), [['lastPulse', true], ['lastLance', true], ['lastDown', true], ['lastLight', true]]);
+});
 test('sounds: the thread tugs when the jelly is left behind; it arrives with a sound of its own, unless it is sent away or goes dark', () => {
   const start = () => { const x = setup({ foes: [] }), s = listen(x.w, x.h); Object.assign(x.h.pet.pos, { x: 0, z: -1300 }); x.run(0.1); return { ...x, s }; };
   let { h, s, run } = start(); assert.equal(s.of('tug').length, 1); run(3); assert.equal(s.of('beside').length, 1); assert.equal(s.of('tug').length, 1); assert.equal(s.of('tug')[0].cut, false);

@@ -4,7 +4,7 @@ A browser playground for designing fan-made League of Legends-style champions. T
 
 ![Minions and towers in the Sunken Garden](review/minions_towers.jpg)
 
-Both have a full set of abilities and animations, and sounds made by code (Hadal's defeat is still silent). They play on an original lane map with minion waves, towers and brush, in free practice or in a 1v1 match against the computer. The map, minions, effects and sounds are made by code. The champions are modelled and animated in Blender.
+Both have a full set of abilities and animations, and sounds made by code. They play on an original lane map with minion waves, towers and brush, in free practice or in a 1v1 match against the computer. The map, minions, effects and sounds are made by code. The champions are modelled and animated in Blender.
 
 ## Play it
 You need [Node.js](https://nodejs.org) 22 or newer.

@@ -1,5 +1,13 @@
 # LOG — one entry per pass, newest first. 3–5 lines each. Renders of the latest pass are in renders/current/.
 
+## 2026-12-31 - Hadal: sounds for the defeat in the game (yolowen: "The lamp goes out"; asked how it sounds in play: "Sounds good")
+Eight sounds `Last_*.wav`, the same files as on the page. They start one by one on the game's clock (`FAREWELL`, `soundFall()`, shared `cue()` with the recall in Hadal's `index.js`), so that they stay with the picture and stop if he returns before the end.
+Checked: 143 rules tests; `hadal_sound_check.js`, 48 of 48 files, every moment of the defeat within 0.01 s, also out of R and the recall; no errors. With this every move of Hadal's has a sound. On GitHub since the same day (yolowen: "Update GitHub").
+
+## 2026-12-30 - Hadal: sounds for the defeat as three takes on a listening page (yolowen's pick: see above)
+`review/sounds_hadal_fall/listen_defeat.html`, with the film of the defeat running along: The lamp goes out (the PM's suggestion), The reef breaks, Back to the deep. One big moment (the last pulse), then quieter and quieter: lance, fall, the light's three beats, sand.
+Made in eight parts, so that it can be stopped when he returns. `scripts/sfx_hadal_fall.mjs`, `scripts/sound_page_hadal_fall.py`; `scripts/hadal_pair_film.js` has a new scene `FALL`. Nothing is in the game yet.
+
 ## 2026-12-30 - A new version on GitHub (yolowen: "Let's go ahead and get everything here on Github")
 https://github.com/yolowen/LolChampTester, the first since 2026-12-22: Borea's name and new model, defeat, recall, the match with the Stone Guardian, and all of Hadal so far (his defeat has no sound yet). Built with `scripts/publish_github.mjs`, which now leaves out every `__pycache__`; tests and build pass in the copy.
 Blender: `kit_champion_lowpoly.blend` renewed, `hadal.blend` new (model without animations). His animated file `jelly17.blend` is 106 MB, above GitHub's limit of 100, and stays on this computer. The front page is `docs/README_GITHUB.md`.

@@ -1,4 +1,4 @@
-// Hadal, the Abyssal Guardian. Third kit, rough playable version (2026-12-25): you cast, then the jelly answers. Design: docs/HADAL_KIT5.md. Every second press rhymes with the first: the same motion, his in darkness, its in light. Sounds: everything but the defeat.
+// Hadal, the Abyssal Guardian. Third kit, rough playable version (2026-12-25): you cast, then the jelly answers. Design: docs/HADAL_KIT5.md. Every second press rhymes with the first: the same motion, his in darkness, its in light.
 import { Champion } from '../../engine/champion.js';
 import { along, clamp, dirTo, dist } from '../../engine/math.js';
 import { DATA as D } from './data.js';
@@ -7,6 +7,8 @@ import { HeartJelly } from './jelly.js';
 const RECALL = 8, J = D.jelly, HIS = 'dark', ITS = 'light';
 /** The recall's sounds and the second each one lands on (TIMES in view/strands.js): the lance whirls, goes into the ground, the strands come down, one winds round his arm, up. */
 const HOMEWARD = [['twirl', 0.95], ['call', 1.5], ['come', 3.4], ['near', 6.7], ['torn', 7.1]];
+/** The defeat's sounds, seconds from the fall (FALL in view/hadalfall.js): the last pulse, the lance lands, he lies, the jelly's light comes up over him and beats three times, both run to sand. */
+const FAREWELL = [['lastPulse', 0.22], ['lastLance', 1.12], ['lastDown', 1.42], ['lastLight', 1.9], ['lastBeat1', 2.1], ['lastBeat2', 2.62], ['lastBeat3', 3.07], ['lastSand', 4.05]];
 
 export class Hadal extends Champion {
   constructor(def, pos, team) { super(def, pos, team); this.barY = 285; this.pet = null; this.rush = null; this.zone = null; this.sip = 0; this.sipAt = 0; this.told = -9; this.calls = null; this.quiet(); }
@@ -41,8 +43,16 @@ export class Hadal extends Champion {
   /** The recall's sounds start one by one on the game's clock. Broken off (he moves, casts, is hurt or falls), what is playing fades and the rest never starts. */
   soundRecall() {
     const r = this.homeward; if (!r) return; if (this.recallEnds !== r.ends) { for (const s of r.live) s?.stop?.(0.2); this.homeward = null; return; }
-    for (let k; r.next < HOMEWARD.length && this.recallFor >= HOMEWARD[r.next][1] - this.def.sfx[k = HOMEWARD[r.next][0]].takes[0][1]; r.next++) r.live.push(this.world.audio.play(k, HOMEWARD[r.next][1] - this.recallFor));
+    this.cue(r, HOMEWARD, this.recallFor);
   }
+  /** Starts every sound of a list whose run-up is due `t` seconds in. */
+  cue(r, list, t) { for (let k; r.next < list.length && t >= list[r.next][1] - this.def.sfx[k = list[r.next][0]].takes[0][1]; r.next++) r.live.push(this.world.audio.play(k, list[r.next][1] - t)); }
+  /** The defeat's sounds, on the game's clock as well. Should he return before the end, what is playing fades and the rest never starts. */
+  soundFall() {
+    const r = this.farewell; if (!r) return; if (this.alive) { for (const s of r.live) s?.stop?.(0.2); this.farewell = null; return; }
+    this.cue(r, FAREWELL, this.now - this.diedAt);
+  }
+  update(dt) { super.update(dt); this.soundFall(); }
   onRecalled() { this.homeward = null; this.world.audio.play('land', 0.46); if (this.pet.lit) this.pet.join(); this.act('land', 1.2); this.fx.hadal('home', this); }
 
   // ---- two halves ------------------------------------------------------------------------------------------------------
@@ -70,7 +80,7 @@ export class Hadal extends Champion {
     if (this.sip && this.now >= this.sipAt) { if (this.sip >= 1) this.fx.hadal('healed', this, this.sip); this.sip = 0; this.sipAt = this.now + 0.3; }   // one number for everything healed in a moment
     this.soundRecall(); if (this.zone) this.crush();
   }
-  onDeath() { super.onDeath(); this.hush(); this.soundRecall(); for (const s of this.zone?.sounds ?? []) s?.stop?.(0.3); for (const s of this.homing ?? []) s?.stop?.(0.15); this.homing = null; this.doing = null; this.rush = null; this.sip = 0; this.quiet(); this.struck.clear(); if (this.zone) { this.zone.until = this.now; this.zone = null; } this.pet.putOut(0); }
+  onDeath() { super.onDeath(); this.hush(); this.soundRecall(); for (const s of this.zone?.sounds ?? []) s?.stop?.(0.3); for (const s of this.homing ?? []) s?.stop?.(0.15); this.homing = null; this.doing = null; this.rush = null; this.sip = 0; this.quiet(); this.struck.clear(); if (this.zone) { this.zone.until = this.now; this.zone = null; } this.pet.putOut(0); this.farewell = { next: 0, live: [] }; this.soundFall(); }
 
   // ---- Q, Thrust. Lance Thrust: he stabs along a line ------------------------------------------------------------------
   *lance({ dir }) {
@@ -163,6 +173,8 @@ export default {
     dive: { takes: [['Depth_dive.wav', 0.32, -1]], db: -9 }, rise: { takes: [['Depth_rise.wav', 0.02, -1]], db: -3 }, ...Object.fromEntries([-11, -10, -9, -8.5, -5.5, -4.5].map((db, i) => [`beat${i + 1}`, { takes: [[`Depth_beat_${i + 1}.wav`, 0.012, -1]], db }])), clench: { takes: [['Depth_clench.wav', 0.195, -1]], db: -8 }, shut: { takes: [['Depth_shut.wav', 0.012, -1]], db: 0 },
     twirl: { takes: [['Strand_twirl.wav', 0.7, -1]], db: -11 }, call: { takes: [['Strand_call.wav', 0.014, -1]], db: -4.5 }, come: { takes: [['Strand_come.wav', 1.6, -1]], db: -15, soft: true }, near: { takes: [['Strand_near.wav', 1.8, -1]], db: -11, soft: true }, torn: { takes: [['Strand_snap.wav', 0.014, -1]], db: -3 }, land: { takes: [['Strand_land.wav', 0.46, -1]], db: -5.5 },
     tug: { takes: [['Thread_tug.wav', 0.2, -1]], db: -12, soft: true }, beside: { takes: [['Thread_beside.wav', 0.06, -1]], db: -14, soft: true },
+    // scripts/sfx_hadal_fall.mjs. yolowen, 2026-12-31: The lamp goes out. One big moment, then quieter and quieter
+    lastPulse: { takes: [['Last_pulse.wav', 0.22, -1]], db: -1 }, lastLance: { takes: [['Last_lance.wav', 0.012, -1]], db: -10 }, lastDown: { takes: [['Last_down.wav', 0.02, -1]], db: -5 }, lastLight: { takes: [['Last_light.wav', 0.5, -1]], db: -11 }, ...Object.fromEntries([-8, -11, -14].map((db, i) => [`lastBeat${i + 1}`, { takes: [[`Last_beat_${i + 1}.wav`, 0.05, -1]], db }])), lastSand: { takes: [['Last_sand.wav', 0.75, -1]], db: -6 },
     perch: { takes: [['Little_perch.wav', 0.05, -1]], db: -13, soft: true }, wake: { takes: [['Little_wake.wav', 0.05, -1]], db: -12, soft: true }, home: { takes: [['Little_home.wav', 0.05, -1]], db: -11, soft: true },
   },
   passive: { name: 'Both Halves', text: `Every key has two halves: press it and Hadal casts, press it again within ${D.window} s and his heart-jelly answers from where it floats. An enemy champion struck by one of his halves and one of the jelly's takes extra damage, more the less health they have left, and Hadal is healed. The jelly stays where it was sent and swims back when he is too far away. Four basic attacks from an enemy champion put out its light for ${J.dark} s; until then he has only his own halves.`,
