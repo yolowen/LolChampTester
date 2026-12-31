@@ -9,12 +9,13 @@ import { MATCH, Match } from '../src/engine/match.js';
 import garden from '../src/maps/garden.js';
 import kitDef from '../src/champions/kit/index.js';
 import guardDef from '../src/champions/guardian/index.js';
-import { LOW, WORLD_SFX, WorldSound } from '../src/view/worldsound.js';
+import hadalDef from '../src/champions/hadal/index.js';
+import { LOW, WORLD_SFX, WorldSound, foeSounds } from '../src/view/worldsound.js';
 
 const arena = new Arena(garden);
-function listen({ match = true, unlocked = true, gait } = {}) {
+function listen({ match = true, unlocked = true, gait, foeDef = guardDef } = {}) {
   const w = new World({ arena, random: () => 0.5 }), lane = new Lane(w, garden, { rebuild: false }), heard = [], stopped = [], audio = { on: unlocked, play(key, lead, rate, place) { if (!this.on) return undefined; heard.push({ key, lead, ...place, t: w.time }); return { stop: () => stopped.push(key) }; }, loop() { return undefined; } };
-  const add = (def, team, home) => { const c = w.add(new def.Class(def, home, team)); c.home = { ...home }; return c; }, kit = add(kitDef, 'blue', garden.base), foe = add(guardDef, 'red', garden.foeBase); if (match) new Match(w, lane, [kit, foe]); else lane.nextWave = Infinity;
+  const add = (def, team, home) => { const c = w.add(new def.Class(def, home, team)); c.home = { ...home }; return c; }, kit = add(kitDef, 'blue', garden.base), foe = add(foeDef, 'red', garden.foeBase); if (match) new Match(w, lane, [kit, foe]); else lane.nextWave = Infinity;
   const sound = new WorldSound(audio, { gait, random: () => 0.5 }); w.fx = new Proxy({}, { get: (_, k) => k === 'voice' ? (...a) => sound.voice(...a) : () => {} });
   const run = s => { for (let i = 0; i < Math.round(s * 60); i++) { w.advance(1 / 60); sound.update(w, kit); } }, of = k => heard.filter(h => h.key === k); return { w, lane, kit, foe, sound, audio, heard, stopped, run, of };
 }
@@ -42,3 +43,9 @@ test('world sounds: one footstep per paw, none in the air or standing', () => {
   let at = 0, on = true; const l = listen({ match: false, gait: u => u.team === 'blue' && on ? { at, falls: kitDef.footfalls } : null }); l.run(0.02); for (let i = 0; i < 402; i++) { at = (at + 1 / 80) % 1; l.sound.update(l.w, l.kit); } assert.equal(l.of('step.stone').length, 10); on = false; l.run(0.5); on = true; l.kit.height = 80; at = 0.2; l.sound.update(l.w, l.kit); at = 0.35; l.sound.update(l.w, l.kit); assert.equal(l.of('step.stone').length, 10);
 });
 test('pings: at most three in four seconds', () => { const { sound, w, run, of } = listen(); run(0.1); assert.deepEqual([1, 2, 3, 4].map(() => sound.ping('way', { x: 0, z: 0 })), [true, true, true, false]); run(4.2); assert.ok(sound.ping('danger', { x: 0, z: 0 })); assert.equal(of('ping.danger').length, 1); assert.ok(w); });
+test('world sounds: Hadal as the opponent keeps his sounds apart from the player\'s and is heard from where he stands', () => {
+  const own = foeSounds(hadalDef.sfx); assert.equal(Object.keys(own).length, Object.keys(hadalDef.sfx).length); assert.deepEqual(own['foe.hit'], hadalDef.sfx.hit); assert.ok(kitDef.sfx.strike && hadalDef.sfx.strike && !Object.keys(own).some(k => k in kitDef.sfx || k in hadalDef.sfx), 'no name is taken twice');
+  const { w, kit, foe, sound, run, of, heard, stopped } = listen({ foeDef: hadalDef }), cast = k => { foe.cursor = { ...kit.pos }; foe.press(k); }; foe.outlet = sound.outlet(foe); run(0.1); cast('Q'); run(1); assert.equal(heard.filter(h => h.key.startsWith('foe.')).length, 0, 'far away'); run(12);
+  Object.assign(kit.pos, { x: 0, z: 200 }); Object.assign(foe.pos, { x: 300, z: -100 }); Object.assign(foe.pet.pos, foe.pos); cast('Q'); run(0.1); assert.equal(of('foe.gather').length, 1); assert.ok(of('foe.gather')[0].pan > 0.2); foe.stun(0.3); run(0.1); assert.ok(stopped.includes('foe.gather')); assert.equal(of('gather').length, 0);
+  run(12); w.visible = () => false; cast('Q'); run(0.5); assert.equal(of('foe.gather').length, 1, 'unseen'); run(5); foe.slots.R.rank = 1; cast('R'); run(2); assert.ok(of('foe.beat1').length === 1, 'the storm is in plain sight');
+});

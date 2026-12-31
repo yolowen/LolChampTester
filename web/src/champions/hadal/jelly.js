@@ -29,8 +29,8 @@ export class HeartJelly extends Unit {
     const o = this.owner; this.moveSpeed = 0; if (!o.alive) return;
     if (!this.alive) { Object.assign(this.pos, o.pos); if (this.now >= this.relightAt) { this.join(); this.world.fx.hadal('relit', this); } return; }
     if (!this.swim && this.now - this.lastHitAt > 5 && this.hp < this.maxHp) this.hp = this.maxHp;   // left alone, it recovers
-    if (!this.swim && !o.zone && dist(this.pos, o.pos) >= D.jelly.reach) { this.swim = { own: true, speed: D.jelly.follow, from: this.now }; this.world.log('jelly', { does: 'follow' }); this.world.fx.hadal('snap', this); this.voice = this.world.audio.play('tug', 0.2); }
+    if (!this.swim && !o.zone && dist(this.pos, o.pos) >= D.jelly.reach) { this.swim = { own: true, speed: D.jelly.follow, from: this.now }; this.world.log('jelly', { does: 'follow' }); this.world.fx.hadal('snap', this); this.voice = o.audio.play('tug', 0.2); }
     const s = this.swim; if (!s) return; const to = s.own ? o.pos : s.to, left = dist(this.pos, to), stop = s.own ? D.jelly.beside : 0, step = Math.min(s.speed * dt, Math.max(0, left - stop)), dir = dirTo(this.pos, to), was = { ...this.pos };
-    if (dir) Object.assign(this.pos, along(this.pos, dir, step)); this.moveSpeed = s.speed; s.onPass?.(was, this.pos); if (left - step <= stop + 0.5) { if (s.own) { this.voice = null; this.world.audio.play('beside'); } this.swim = null; this.world.log('jelly', { does: 'there' }); }
+    if (dir) Object.assign(this.pos, along(this.pos, dir, step)); this.moveSpeed = s.speed; s.onPass?.(was, this.pos); if (left - step <= stop + 0.5) { if (s.own) { this.voice = null; o.audio.play('beside'); } this.swim = null; this.world.log('jelly', { does: 'there' }); }
   }
 }
